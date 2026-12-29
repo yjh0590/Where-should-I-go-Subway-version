@@ -203,6 +203,11 @@ $("rideBtn").addEventListener("click",()=>{
   w.m3_toggleSim();
   if(!sending) setSending(true);
   setRiding(true);
+  // 앱 안에서 주행이 끝나면(완주·노선 변경 등) 앱 버튼 글자가 바뀌므로 여기 버튼도 되돌립니다
+  const simBtn=w.document.getElementById("m3_simBtn");
+  new MutationObserver((_,o)=>{
+    if(!simBtn.textContent.includes("중지")){ o.disconnect(); setRiding(false); }
+  }).observe(simBtn,{childList:true});
 });
 $("tunnelBtn").addEventListener("click",()=>{
   frame.contentWindow.m3_toggleSignal();
