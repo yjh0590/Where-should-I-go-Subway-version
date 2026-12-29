@@ -434,14 +434,13 @@
       <div class="tripTop"><strong id="tripLine"></strong><span id="signal"></span></div>
       <p id="legStatus" hidden></p>
       <div id="board" aria-live="polite">
-        <p id="phase"></p><h2 id="stationTitle"></h2>
-        <div id="rail"><span id="behind"></span><i></i><span id="onward"></span></div>
-        <div id="stops" hidden></div>
-        <div id="pointer" hidden><p id="aim"></p></div>
-        <div id="compassNotice" hidden>
-          <span id="compassMessage"></span>
-          <button type="button" id="retryCompass">나침반 다시 켜기</button>
+        <div class="stationSign">
+          <p id="phase"></p><h2 id="stationTitle"></h2>
+          <div id="rail"><span id="behind"></span><i></i><span id="onward"></span></div>
         </div>
+        <div id="stops" hidden></div>
+        <h3 id="answer"></h3><p id="proof"></p>
+        <div id="pointer" hidden><p id="aim"></p></div>
         <div id="diagram" aria-hidden="true">
           <div class="travel"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M8 14V2m-5 5 5-5 5 5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>열차 진행 방향</div>
           <svg class="cabin" viewBox="0 0 300 158" fill="none">
@@ -467,7 +466,17 @@
             <text x="66" y="37" font-size="15" font-weight="550" text-anchor="end" fill="var(--muted)">좌석</text>
           </svg>
         </div>
-        <h3 id="answer"></h3><p id="proof"></p><p id="note"></p>
+        <div id="compassNotice" hidden>
+          <span id="compassMessage"></span>
+          <button type="button" id="retryCompass">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M2 12A10 10 0 0 1 14 2.2L11 0m3 2.2-3 3M22 12A10 10 0 0 1 10 21.8l3 2m-3-2 3-3"/>
+              <path d="m17 7-3 8-7 2 3-8z" fill="currentColor" stroke="none"/>
+            </svg>
+            <span id="compassAction">나침반 다시 켜기</span>
+          </button>
+        </div>
+        <p id="note"></p>
       </div>
       <button id="nextLeg" class="secondary" hidden></button>
       <button id="changeBound" class="secondary">반대 방면 보기</button>

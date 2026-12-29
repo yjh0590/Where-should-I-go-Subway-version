@@ -1,0 +1,122 @@
+﻿<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>내리는 문 · 하차 안내 비교</title>
+<style>
+@font-face{font-family:Ride;src:url(../fonts/PretendardVariable.woff2);font-weight:100 900}
+*{box-sizing:border-box}
+body{margin:0;background:#e9eff4;color:#102342;font:16px Ride,sans-serif;letter-spacing:-.035em;--paper:white;--muted:#536682;--action:#008444;--seat-edge:#94accb;--cushion:#dce6f4}
+main{display:flex;gap:24px;padding:28px 24px 32px;width:max-content;margin:auto}
+section{width:390px}
+h2{margin:0 0 16px;display:flex;align-items:center;gap:10px;font-size:21px}
+h2 b{background:#152944;color:white;border-radius:9px;width:32px;text-align:center;font-size:17px;line-height:32px}
+article{height:740px;padding:24px;background:white;border-radius:26px;display:flex;flex-direction:column;box-shadow:0 4px 16px #10234209}
+header,.line,.sign,.toggle,.track,.travel{display:flex;align-items:center}
+header{font-size:21px;font-weight:760;margin-bottom:25px}
+header span,.route,.answer,.toggle{color:var(--action)}
+header svg,.line small{margin-left:auto}
+.line{font-weight:720;gap:8px;font-size:15px}
+.line b{background:#008943;color:white;border-radius:50%;width:23px;text-align:center;line-height:23px}
+small,.travel,.proof,.note,.track{color:var(--muted);font-size:14px;font-weight:520}
+.route{font-weight:650;margin:12px 0 21px}
+.panel{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;background:#ecf8f2;border-radius:22px;overflow:hidden}
+.station{font-size:34px;font-weight:780;margin:24px 0 0}
+.station small{display:block;margin-bottom:8px;font-weight:620;font-size:16px}
+.track{width:100%;justify-content:space-evenly;position:relative;padding-top:21px;margin-top:17px}
+.track:before{content:"";position:absolute;top:4px;left:0;right:0;height:5px;background:#00a752}
+.track:after{content:"";position:absolute;top:-4px;left:calc(50% - 10px);width:11px;height:11px;border:5px solid #00a752;border-radius:50%;background:white}
+.travel{justify-content:center;gap:4px;font-weight:630}
+.cabin{display:block;width:100%;margin:10px auto}
+.answer{font-size:34px;font-weight:810;letter-spacing:-.055em}
+.proof{margin-top:6px}
+.note{margin:auto 16px 0;border-top:1px solid #cedfdc;padding:17px 0 20px;align-self:stretch;font-size:13px}
+.toggle{justify-content:center;gap:8px;font-size:15px;font-weight:680}
+.toggle svg{background:var(--action);color:white;border-radius:50%;width:32px;height:32px;padding:6px}
+footer{background:var(--action);color:white;font-weight:680;text-align:center;line-height:56px;border-radius:16px;margin-top:22px;font-size:18px}
+.split{display:flex;align-items:center;margin-top:31px;width:100%}
+.a .drawing{width:222px}
+.a .toggle{flex:1;flex-direction:column;font-size:13px;border-left:1px solid #c3ded1;padding:8px 0}
+.a .toggle svg{width:48px;height:48px;padding:10px}
+.b .station{display:flex;align-items:center;gap:8px;font-size:22px;margin-top:25px}
+.b .station small{margin:0}
+.b .answer{font-size:49px;margin-top:5px}
+.b .drawing{margin:24px 0 8px;width:304px}
+.b .toggle,.c .toggle{margin:auto 0 0}
+.c .panel{background:#f2f5f8}
+.sign{width:100%;background:#102342;color:white;flex-direction:column;padding:22px 0 18px}
+.sign strong{display:flex;align-items:center;gap:14px;font-size:32px;letter-spacing:-.05em}
+.sign strong span{color:#68efa7;display:flex;align-items:center;gap:6px}
+.sign .track{color:#d1dbea;margin-top:21px}
+.sign .track:before,.sign .track:after{border-color:#37d681}
+.sign .track:before{background:#37d681}
+.c .proof{margin:18px 0 19px}
+.c .drawing{width:275px}
+@media(max-width:1265px){body{scroll-snap-type:x proximity}section{scroll-snap-align:center}}
+@media(max-width:420px){main{padding:16px 8px;gap:16px}section{width:calc(100vw - 16px)}article{padding:20px 12px}.a .drawing{width:64%}.drawing{max-width:100%}.sign strong{font-size:28px}}
+.combined main{padding:0}@media(max-width:500px){.combined main{margin:0}}
+.combined section{width:min(100vw,390px)}
+.combined h2{display:none}
+.combined article{height:auto;min-height:100svh;border-radius:0}
+.combined .sign{padding:16px 0 13px}
+.combined .station{margin:0;font-size:26px}
+.combined .station small{color:#d1dbea}
+.combined .track{margin-top:10px;justify-content:space-between;padding:20px 15% 0}
+.combined .answer{margin-top:15px}
+.combined .drawing{margin:17px 0 8px}
+.combined .toggle{padding:4px 0 15px}
+.combined .note{padding:14px 0 16px}
+</style>
+<main></main>
+<svg width="0" height="0" style="position:absolute"><defs><g id="train">            <defs>
+              <g id="seat">
+                <rect width="17" height="12" rx="3" fill="var(--cushion)" stroke="var(--seat-edge)"/>
+                <rect x="-1" y="-.5" width="5" height="13" rx="2" fill="var(--seat-edge)"/>
+              </g>
+              <g id="seatRow"><use href="#seat"/><use href="#seat" y="14"/><use href="#seat" y="28"/></g>
+              <g id="benches"><use href="#seatRow" x="104" y="12"/><use href="#seatRow" x="104" y="106"/></g>
+            </defs>
+            <path d="M98 55V17Q98 4 111 4H189Q202 4 202 17V55M202 103V142Q202 154 189 154H111Q98 154 98 142V103" fill="var(--paper)" stroke="var(--muted)" stroke-width="3"/>
+            <path fill="var(--paper)" d="M98 54H202V104H98z"/>
+            <use href="#benches"/><use href="#benches" transform="translate(300 0) scale(-1 1)"/>
+            <g class="egress">
+              <path d="M98 55v48" stroke="var(--muted)" stroke-width="3"/>
+              <path d="M102 59v17m0 6v17" stroke="var(--seat-edge)" stroke-width="4" stroke-linecap="round"/>
+              <path d="M150 57H251V101H150a22 22 0 0 1 0-44" fill="var(--action)" opacity=".1"/>
+              <path d="M202 45v12m0 44v12" stroke="var(--action)" stroke-width="7" stroke-linecap="round"/>
+              <path d="M150 79h98m-14-14 14 14-14 14" stroke="var(--action)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+            </g>
+            <path d="M73 32h37" stroke="var(--muted)" stroke-width="1.5"/><circle cx="110" cy="32" r="3" fill="var(--muted)"/>
+            <text x="66" y="37" font-size="15" font-weight="550" text-anchor="end" fill="var(--muted)">좌석</text>
+
+</g></defs></svg>
+<script>
+const drawing = '<div class="drawing"><div class="travel">↑ 열차 진행 방향</div><svg class="cabin" viewBox="0 0 300 158" fill="none"><use href="#train"/></svg></div>';
+const toggle = '<div class="toggle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12A10 10 0 0 1 14 2.2L11 0m3 2.2-3 3M22 12A10 10 0 0 1 10 21.8l3 2m-3-2 3-3"/><path d="m17 7-3 8-7 2 3-8z" fill="white" stroke="none"/></svg>회전 화살표 켜기</div>';
+const station = '<div class="station"><small>내릴 역</small>강남</div>';
+const track = '<div class="track"><span>역삼</span><span>교대</span></div>';
+const answer = '<div class="answer">오른쪽 문</div><div class="proof">승강장 구조로 추정</div>';
+const sign = '<div class="sign"><strong>강남<span>오른쪽 문 →</span></strong>'+track+'</div>';
+const combined = location.hash === '#combined';
+if(combined){
+ document.body.classList.add('combined');
+ document.title = '내리는 문 · 하차 방향과 노선도';
+}
+const options = combined ? [
+ ['B','하차 방향과 노선도','<div class="sign">'+station+track+'</div>'+answer+drawing+toggle]
+] : [
+ ['A','기존 배치 정돈',station+track+'<div class="split"><div>'+drawing+answer+'</div>'+toggle+'</div>'],
+ ['B','하차 방향 강조',station+answer+drawing+toggle],
+ ['C','전광판형 안내',sign+'<div class="proof">승강장 구조로 추정</div>'+drawing+toggle]
+];
+for(const [key,name,panel] of options){
+ document.querySelector('main').insertAdjacentHTML('beforeend',`<section class="${key.toLowerCase()}">
+ <h2><b>${key}</b>${name}</h2>
+ <article><header>내리는 문<span>.</span><svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="white" stroke-linecap="round"><path d="M2 6h20M2 18h20"/><circle cx="8" cy="6" r="3"/><circle cx="16" cy="18" r="3"/></svg></header>
+ <div class="line"><b>2</b>2호선 · 내선순환 · 강남 쪽<small>직접 조회</small></div>
+ <div class="route">역삼역 → 강남역 하차</div>
+ <div class="panel">${panel}<div class="note">실제 문은 열차 안내로 확인하세요.</div></div>
+ <footer>다른 역 조회</footer></article></section>`);
+}
+</script>
+</html>

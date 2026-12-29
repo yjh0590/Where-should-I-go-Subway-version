@@ -512,6 +512,7 @@
     const leg=byStations?plan[stage]:null;
     const nextLeg=leg&&plan[stage+1];
     const boarding=leg&&d===leg.dir&&(lookup||waiting||curIdx===leg.start);
+    $("tripLine").dataset.badge=/^\d$/.test(activeLine().badge)?activeLine().badge:"";
     $("tripLine").textContent=activeLine().name+(boarding?" · "+towards(leg):waiting?"":" · "+boundText(d));
     $("legStatus").hidden=!leg;
     const sameLineNext=nextLeg&&nextLeg.route.id===leg.route.id;
@@ -542,9 +543,10 @@
     $("pointer").hidden=!pointing;
     const fixed=lookup&&!lookupCompass;
     $("compassNotice").hidden=(!lookup&&!autoTracking)||pointing||(!waiting&&!info.side);
-    $("compassMessage").textContent=fixed?"좌석 그림은 열차 기준으로 고정돼요.":sensorReliable?"나침반 연결됨":
+    $("compassMessage").textContent=fixed?"":sensorReliable?"나침반 연결됨":
       sensorReason==="방향 확인 중"?"나침반 연결 중":$("tiltStatus").textContent;
-    $("retryCompass").textContent=fixed?"회전 화살표 켜기":"나침반 다시 켜기";
+    $("compassMessage").hidden=fixed;
+    $("compassAction").textContent=fixed?"회전 화살표 켜기":"나침반 다시 켜기";
     $("retryCompass").hidden=!fixed&&(sensorReliable||sensorReason==="방향 확인 중");
     $("diagram").hidden=pointing||progress||waiting||!info.side;
     $("diagram").className=info.side||"";

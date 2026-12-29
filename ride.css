@@ -155,37 +155,46 @@ dialog[open]:is(#lineSheet,#searchSheet){display:flex;flex-direction:column;max-
 #credits footer,#credits a{color:var(--muted);line-height:1.7}
 .inRide .topbar{background:var(--paper)}
 #journey{padding-top:12px;text-align:center}
-.tripTop{gap:8px;text-align:left;color:var(--muted);font-size:.9em;flex-wrap:wrap}
+.tripTop{gap:8px;text-align:left;color:var(--muted);font-size:.94em;line-height:1.25;flex-wrap:wrap}
+#journey #legStatus{line-height:1.25}
 #tripLine{display:flex;align-items:center;gap:8px;color:var(--ink)}
 #tripLine:before{content:"";width:12px;height:12px;border-radius:50%;background:var(--line)}
+#tripLine:not([data-badge=""]):before{content:attr(data-badge);flex:none;width:23px;height:23px;line-height:23px;text-align:center;background:var(--solid);color:var(--on-solid)}
 body.night{--wash:color-mix(in srgb,var(--line) 12%,var(--paper))}
 #board{margin:20px 0 24px;padding:28px 0;background:var(--wash);border-radius:24px;word-break:keep-all}
 #phase{font-weight:600;color:var(--muted)}
 #stationTitle{font-size:2.15em;letter-spacing:-.035em;margin:8px 12px;overflow-wrap:anywhere}
-#rail{display:grid;grid-template-columns:1fr 28px 1fr;position:relative;align-items:start;padding-top:12px;color:var(--muted);font-size:.86em}
-#rail:before{content:"";position:absolute;top:20px;width:100%;height:6px;background:var(--line)}
-#rail i{height:22px;width:22px;justify-self:center;background:var(--paper);border:6px solid var(--line);border-radius:50%;z-index:1}
-#rail span{padding:28px 4px 0;overflow-wrap:anywhere}
-#answer{font-size:clamp(32px,11vw,50px);letter-spacing:-.035em;color:var(--action);margin:20px 8px 8px}
+#board:not(.waiting,.progress){padding:0 0 16px;border-radius:22px}
+#board:not(.waiting,.progress) .stationSign{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px 8px;background:#102342;color:white;padding:16px 0 13px;border-radius:22px 22px 0 0}
+.stationSign:has(#rail:not([hidden])) #phase{color:#d1dbea}
+.stationSign:has(#rail:not([hidden])) #stationTitle{margin:0;font-size:1.625em;max-width:95%}
+#rail{flex:0 0 100%;display:grid;grid-template-columns:1fr 28px 1fr;position:relative;align-items:start;color:#d1dbea;font-size:.875em;line-height:1.2;--stripe:color-mix(in srgb,var(--line) 78%,white)}
+#rail:before{content:"";position:absolute;top:8px;width:100%;height:5px;background:var(--stripe)}
+#rail i{height:21px;width:21px;justify-self:center;background:white;border:5px solid var(--stripe);border-radius:50%;z-index:1}
+#rail span{padding:20px 4px 0;overflow-wrap:anywhere}
+#answer{font-size:clamp(32px,12.55vw,49px);letter-spacing:-.055em;color:var(--action);margin:15px 8px 6px;font-weight:810;line-height:1.15}
 .large #answer{font-size:3em}
-#proof{font-weight:600;font-size:.95em}
+#proof{font-size:.875em;color:var(--muted);line-height:1.25}
 #note{margin:12px 16px 0;white-space:pre-line}
-#diagram{--cushion:#dce6f3;--seat-edge:#95aaca;margin:12px auto 0}
+#diagram{--cushion:#dce6f3;--seat-edge:#95aaca;margin:17px auto 0}
 .night #diagram{--cushion:#405471;--seat-edge:#8297b5}
 .travel{display:flex;align-items:center;justify-content:center;gap:4px;color:var(--muted);font-size:.9em;font-weight:600}
-.cabin{width:min(100%,288px);display:block;margin:6px auto 0}
+.cabin{width:min(100%,304px);display:block;margin:10px auto 0}
 .left .egress{transform:translateX(300px) scaleX(-1)}
-#ride #answer{margin-top:12px}
-#ride #answer,#stationTitle{font-weight:740}
+#stationTitle{font-weight:740}
 #ride #stationTitle{line-height:1.2}
 #ride #proof{font-weight:550}
-#ride #note{line-height:1.5}
+#ride #note{line-height:1.5;font-size:.82em;border-top:1px solid var(--edge);padding-top:14px}
 @media(max-height:740px){.cabin{max-width:246px}#journey #board{padding:16px 0;margin-top:12px}}
 #pointer .hero-compass{display:block;width:clamp(148px,22dvh,192px);margin:16px auto 8px;border:2px solid var(--edge);background:var(--paper)}
 #pointer .bearing-label.north{color:var(--muted)}
 #aim,#compassNotice{font-size:.92em;font-weight:550;line-height:1.45;margin:8px 12px;color:var(--muted)}
 #compassNotice{margin-top:18px}
-#ride #retryCompass{display:block;margin:8px auto 0;min-height:44px;padding:8px 20px;border-radius:12px;background:var(--solid);color:var(--on-solid);font-weight:650}
+#ride #retryCompass{display:flex;align-items:center;justify-content:center;gap:8px;margin:8px auto 0;min-height:44px;padding:6px 12px;color:var(--action);font-weight:680}
+#retryCompass svg{width:32px;height:32px;padding:6px;border-radius:50%;background:var(--solid);color:var(--on-solid)}
+@media(min-height:800px){
+  #journey:not(.live) #board:has(#diagram:not([hidden])) #compassNotice{margin-block:clamp(18px,calc(50dvh - 386px),36px)}
+}
 #board.progress:has(#pointer:not([hidden])){padding:20px 0}
 #board.progress:has(#pointer:not([hidden])) #stops{margin-block:16px}
 #pointer .hero-arrow-wrap{opacity:1}
