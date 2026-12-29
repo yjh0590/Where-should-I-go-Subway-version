@@ -16,7 +16,7 @@
   /* 휴대폰 틀 */
   .stage{display:flex;flex-direction:column;align-items:center;gap:10px;}
   .phone-holder{position:relative;}
-  .phone{position:relative;background:#111722;border-radius:54px;padding:14px;
+  .phone{position:relative;width:max-content;background:#111722;border-radius:54px;padding:14px;
     box-shadow:0 0 0 2px #2c3546,0 30px 70px rgba(23,32,51,.28);transform-origin:top left;}
   .screen{position:relative;overflow:hidden;border-radius:42px;background:#fff;}
   .screen iframe{display:block;border:0;width:100%;height:100%;background:#fff;}
@@ -45,8 +45,6 @@
   .value b{color:var(--text);}
   .status{font-size:12px;line-height:1.6;padding:10px 12px;border-radius:10px;background:#f4f7fb;color:#3e526d;}
   .status.ok{background:#eefaf4;color:var(--green);}
-  ol{font-size:12px;color:var(--dim);line-height:1.7;padding-left:18px;}
-  ol b{color:var(--text);}
   @media (max-width:760px){.panel{width:100%;}}
 </style>
 </head>
@@ -57,7 +55,7 @@
       <div class="phone" id="phone">
         <div class="notch"></div>
         <div class="screen" id="screen">
-          <iframe id="app" src="index.html?debug" title="내리는 문 앱 미리보기"></iframe>
+          <iframe id="app" src="index.html" title="내리는 문 앱 미리보기"></iframe>
         </div>
       </div>
     </div>
@@ -67,7 +65,16 @@
   <div class="panel">
     <div class="card">
       <h1>휴대폰 미리보기</h1>
-      <p>앱을 실제 휴대폰 크기로 띄우고, PC에 없는 나침반 센서 값을 아래에서 넣어 볼 수 있습니다.</p>
+      <p>앱을 실제 휴대폰 크기로 띄웁니다. PC에는 GPS·나침반이 없으니 아래 가상 주행으로 열차 이동과 방향을 흉내 냅니다.</p>
+    </div>
+
+    <div class="card">
+      <h2>가상 주행</h2>
+      <p>휴대폰 화면에서 노선(과 내릴 역)을 고른 뒤 시작하세요. 선택한 노선의 2번째 역부터 5정거장을 달립니다.</p>
+      <div class="row" style="margin-top:10px;">
+        <button class="btn" type="button" id="rideBtn">가상 주행 시작</button>
+        <button class="btn warn" type="button" id="tunnelBtn" disabled>터널 진입 (GPS 끊김)</button>
+      </div>
     </div>
 
     <div class="card">
@@ -105,15 +112,6 @@
       <div class="status" id="sensorStatus" style="margin-top:12px;">센서 신호를 보내지 않는 중</div>
     </div>
 
-    <div class="card">
-      <h2>화살표 확인 순서</h2>
-      <ol>
-        <li>앱에서 노선을 <b>인천 1호선</b>으로 둡니다 (문 방향 표가 있는 노선).</li>
-        <li>앱의 <b>고급 테스트 → Ver 3 → 시뮬레이션 체험</b>을 누릅니다.</li>
-        <li>앱 위쪽 <b>시작</b> 대신, <b>공간 방향 화살표 보기 (테스트) → 나침반 켜기</b>를 누릅니다.</li>
-        <li>여기서 <b>센서 신호 보내기</b>를 켜고 방위 슬라이더를 움직입니다.</li>
-      </ol>
-    </div>
   </div>
 </div>
 
@@ -181,15 +179,44 @@ function updateStatus(){
     : "센서 신호를 보내지 않는 중 · 1.5초 뒤 앱이 '센서 신호 끊김'으로 바뀌어야 정상";
 }
 
+// 가상 주행: 앱에 들어 있는 GPS 시뮬레이션(m3_toggleSim)을 사용자 화면 그대로 돌립니다.
+let riding=false, tunnel=false;
+function setSending(on){
+  sending=on;
+  $("sensorBtn").classList.toggle("on",on);
+  $("sensorBtn").textContent=on?"센서 신호 끊기":"센서 신호 보내기";
+  updateStatus(); ensureLoop();
+}
+function setRiding(on){
+  riding=on; tunnel=false;
+  $("rideBtn").classList.toggle("on",on);
+  $("rideBtn").textContent=on?"가상 주행 멈추기":"가상 주행 시작";
+  $("tunnelBtn").disabled=!on;
+  $("tunnelBtn").classList.remove("on");
+  $("tunnelBtn").textContent="터널 진입 (GPS 끊김)";
+}
+$("rideBtn").addEventListener("click",()=>{
+  const w=frame.contentWindow;
+  if(riding){ w.stopAll(); setRiding(false); return; }
+  w.startCompass();
+  w.switchMode(3);
+  w.m3_toggleSim();
+  if(!sending) setSending(true);
+  setRiding(true);
+});
+$("tunnelBtn").addEventListener("click",()=>{
+  frame.contentWindow.m3_toggleSignal();
+  tunnel=!tunnel;
+  $("tunnelBtn").classList.toggle("on",tunnel);
+  $("tunnelBtn").textContent=tunnel?"터널 빠져나오기":"터널 진입 (GPS 끊김)";
+});
+// 앱을 새로 불러오면 주행 상태도 처음으로
+frame.addEventListener("load",()=>setRiding(false));
+
 $("device").addEventListener("change",applyDevice);
 window.addEventListener("resize",applyDevice);
 $("reloadBtn").addEventListener("click",()=>frame.contentWindow.location.reload());
-$("sensorBtn").addEventListener("click",()=>{
-  sending=!sending;
-  $("sensorBtn").classList.toggle("on",sending);
-  $("sensorBtn").textContent=sending?"센서 신호 끊기":"센서 신호 보내기";
-  updateStatus(); ensureLoop();
-});
+$("sensorBtn").addEventListener("click",()=>setSending(!sending));
 $("spinBtn").addEventListener("click",()=>{
   spinning=!spinning; if(spinning&&wrapTest){ wrapTest=null; $("wrapBtn").classList.remove("on"); }
   $("spinBtn").classList.toggle("on",spinning); ensureLoop();
