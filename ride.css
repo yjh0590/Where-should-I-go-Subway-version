@@ -39,9 +39,8 @@ body.night[data-sky=sunset]{--sky:#412c50;--horizon:#c85f54}
 [data-sky=sunset] .sun{transform:translate(27px,-7px) scale(1.15);transform-origin:336px 54px}
 [data-sky=sunset] .city{--paper:#ffd1ac;--cloud:.55;--window:#fff0bb;--car-body:#ae7979}
 .night .birds{stroke:#ffddb6}
-body[data-sky=night]{--sky:#121e42;--horizon:#405a92}
-body[data-sky=night]:not(.inRide) :is(.topbar,.topbar h1,#scene){color:#f5f8ff}
-body[data-sky=night]:not(.inRide) .topbar h1 span{color:var(--night-accent)}
+body[data-sky=night]{--sky:#dce4ff;--horizon:#556da4}
+body.night[data-sky=night]{--sky:#121e42;--horizon:#405a92}
 [data-sky=night] .city{--paper:#121d39;--land:color-mix(in srgb,var(--line) 20%,#93abd6);--cloud:0;--window:#ffeba9;--car-body:#8094b4}
 [data-sky=night] .sun{display:none}
 [data-sky=night] .moon,[data-sky=night] .lights,[data-sky=sunset] .lights{display:block}
@@ -93,6 +92,7 @@ dialog::backdrop{background:#0a204766}
 #results small{display:block;margin-top:6px}
 .recent small::before,#results small::before{content:"";display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:50%;background:var(--route-color)}
 #settings label{min-height:52px}
+#appearance{min-height:44px;max-width:68%;border:1px solid var(--edge);border-radius:12px;padding:0 10px;background:var(--wash);color:var(--action);font-size:max(16px,.92em);font-weight:600}
 #settings input{width:22px;height:22px;accent-color:var(--action)}
 #credits footer,#credits a{color:var(--muted);line-height:1.7}
 .inRide .topbar{background:var(--paper)}

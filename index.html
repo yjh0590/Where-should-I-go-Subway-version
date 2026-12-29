@@ -502,7 +502,13 @@
     <p id="buzzInfo"></p>
     <label>안내 중 화면 켜두기<input type="checkbox" id="awake"></label>
     <label>큰 글씨<input type="checkbox" id="large"></label>
-    <label>다크 모드<input type="checkbox" id="night"></label>
+    <label>화면 모드
+      <select id="appearance">
+        <option value="system">기기 설정 따르기</option>
+        <option value="light">라이트</option>
+        <option value="dark">다크</option>
+      </select>
+    </label>
     <button id="forget" class="secondary">최근 이용 기록 지우기</button>
     <div id="logs"></div>
     <div id="credits"></div>

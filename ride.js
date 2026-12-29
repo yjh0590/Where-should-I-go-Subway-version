@@ -44,11 +44,30 @@
   $("credits").append(document.querySelector("footer"));
   document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>b.closest("dialog").close());
   $("prefs").onclick=()=>$("settings").showModal();
-  for(const key of ["buzz","awake","large","night"]){
+  const systemDark=matchMedia("(prefers-color-scheme: dark)");
+  const appearance=$("appearance");
+  const legacyNight=read("setting:night",null);
+  const preference=read("setting:appearance",legacyNight===true?"dark":legacyNight===false?"light":"system");
+  appearance.value=["light","dark"].includes(preference)?preference:"system";
+  function applyAppearance(){
+    const dark=appearance.value==="system"?systemDark.matches:appearance.value==="dark";
+    document.body.classList.toggle("night",dark);
+    document.documentElement.style.colorScheme=dark?"dark":"light";
+    document.querySelector('meta[name="theme-color"]').content=dark?"#111d31":"#ffffff";
+  }
+  appearance.onchange=()=>{
+    save("setting:appearance",appearance.value);
+    applyAppearance();
+  };
+  systemDark.addEventListener("change",applyAppearance);
+  window.addEventListener("pageshow",applyAppearance);
+  document.addEventListener("visibilitychange",applyAppearance);
+  applyAppearance();
+  for(const key of ["buzz","awake","large"]){
     const input=$(key);
-    input.checked=read("setting:"+key,key==="night"?matchMedia("(prefers-color-scheme: dark)").matches:["buzz","awake"].includes(key));
+    input.checked=read("setting:"+key,["buzz","awake"].includes(key));
     const apply=()=>{
-      if(key==="large"||key==="night") document.body.classList.toggle(key,input.checked);
+      if(key==="large") document.body.classList.toggle(key,input.checked);
       if(key==="awake") input.checked?requestWakeLock():releaseWakeLock();
     };
     input.onchange=()=>{save("setting:"+key,input.checked);apply()};
