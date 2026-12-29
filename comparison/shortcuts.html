@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>내리는 문 · 홈 화면 아이콘</title>
+<style>
+@font-face{font-family:Ride;src:url(../fonts/PretendardVariable.woff2);font-weight:100 900}
+*{box-sizing:border-box}
+body{margin:0;background:#eef3f7;color:#102342;font:16px Ride,sans-serif;letter-spacing:-.035em}
+main{max-width:1192px;margin:auto;padding:34px 32px}
+header,nav,figure,.controls,.row,.status{display:flex;align-items:center}
+header{justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:26px}
+h1,h2,figure,p{margin:0}
+h1{font-size:28px;letter-spacing:-.05em}
+h1 i{color:#009966;font-style:normal}
+h1 span{font-size:19px;color:#64778c;margin-left:13px;font-weight:550}
+.controls{gap:12px;flex-wrap:wrap}
+nav{background:#dfe7ee;padding:4px;border-radius:14px}
+button{font:inherit;letter-spacing:inherit;color:#526480;border:none;background:transparent;padding:9px 15px;cursor:pointer;font-weight:630;font-size:14px;border-radius:10px}
+button[aria-pressed=true]{background:white;box-shadow:0 2px 5px #173b5912;color:#122b47}
+section{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+article{background:white;border-radius:26px;overflow:hidden;box-shadow:0 4px 12px #19355708}
+figure{flex-direction:column;padding:30px 0 24px;gap:20px}
+.icon,.tile{border-radius:23%;overflow:hidden;box-shadow:0 3px 7px #001b3c1a,inset 0 0 0 1px #1023420d}
+.round :is(.icon,.tile){border-radius:50%}
+figure img{width:144px;display:block}
+h2{font-size:21px;display:flex;align-items:center;gap:10px}
+h2 b{font-size:14px;background:#edf2f8;padding:4px 8px;border-radius:7px;color:#516781}
+.home{position:relative;isolation:isolate;overflow:hidden;color:#fff;aspect-ratio:1/1.065;background:linear-gradient(#12284a,var(--sky) 54%);text-shadow:0 1px 4px #09234175}
+.wall{position:absolute;bottom:0;left:0;width:100%;z-index:-1;display:block}
+.status{justify-content:space-between;margin:16px 23px 0;font-weight:700;font-size:14px;letter-spacing:0}
+.status svg{width:64px}
+.row{justify-content:space-evenly;margin-top:32px}
+.app{display:grid;justify-items:center;gap:7px;font-size:13px;font-weight:550;letter-spacing:-.02em}
+.row img,.tile{width:clamp(48px,5.1vw,60px);aspect-ratio:1;display:block}
+.tile{background:#fff;color:#15253b;text-shadow:none}
+.date{display:grid;place-content:center;text-align:center;line-height:1}
+.date small{font-size:11px;color:#ed4244;font-weight:700;margin-bottom:1px}
+.date strong{font-size:30px;font-weight:490;letter-spacing:-.05em}
+footer{display:flex;align-items:center;gap:12px;color:#506480;margin-top:22px;font-size:15px}
+footer img{width:36px;border-radius:9px}
+footer a{margin-left:auto;color:#25517e;font-weight:640;text-decoration:none}
+@media(max-width:900px){section{grid-template-columns:1fr}main{max-width:460px;padding:24px 14px}header{justify-content:center}.row img,.tile{width:16vw;max-width:62px}figure{flex-direction:row;justify-content:center;padding:20px}figure img{width:84px}.controls{gap:6px}button{padding:8px 10px}.home{min-height:340px}footer{font-size:13px}}
+</style>
+<main>
+<header><h1>내리는 문<i>.</i><span>홈 화면 아이콘</span></h1>
+<div class="controls"><nav aria-label="아이콘 모양"><button aria-pressed="true">둥근 사각형</button><button aria-pressed="false">원형</button></nav>
+<nav aria-label="배경"><button aria-pressed="false">낮</button><button aria-pressed="true">노을</button><button aria-pressed="false">밤</button></nav></div>
+</header>
+<section></section>
+<footer><img src="shortcut-original.png" alt="기존 아이콘">이전 바로가기 아이콘<a href="door-applied.png">하차 안내 화면 보기 ↗</a></footer>
+</main>
+<template>
+<article>
+<figure><img class="icon" alt=""><h2></h2></figure>
+<div class="home">
+<img class="wall" alt="">
+<div class="status">9:41<svg viewBox="0 0 68 14" fill="white" aria-hidden="true"><path d="M0 12V8h3v4zm5 0V6h3v6zm5 0V4h3v8zm5 0V1h3v11zM22 4Q31-4 40 4l-2 2Q31 0 24 6zm3 3q6-5 12 0l-2 2q-4-3-8 0zm3 3q3-3 6 0l-3 3z"/><rect x="44" y="2" width="21" height="10" rx="3" stroke="white" fill="none"/><rect x="46" y="4" width="17" height="6" rx="1"/><path d="M67 5v4h1V5z"/></svg></div>
+<div class="row">
+<div class="app"><div class="tile date"><small>화요일</small><strong>29</strong></div>캘린더</div>
+<div class="app"><svg class="tile" viewBox="0 0 60 60" aria-hidden="true"><path fill="#9bdc9b" d="M0 0h36L15 37 0 29z"/><path fill="#8cd9ff" d="M60 12 35 60h25z"/><path stroke="#ffcf5b" stroke-width="7" d="M-3 18 62 52"/><path stroke="white" stroke-width="13" d="M8 61 40-1"/><path stroke="#438dfd" stroke-width="7" d="M8 61 40-1"/><circle cx="31" cy="26" r="9" fill="#378aff" stroke="white" stroke-width="3"/></svg>지도</div>
+<div class="app"><img class="icon" alt="">내리는 문</div>
+<div class="app"><svg class="tile" viewBox="0 0 60 60" aria-hidden="true"><path fill="#d8dce1" d="M0 0h60v60H0z"/><path fill="#242933" d="M7 22q0-5 5-5h7l4-6h14l4 6h7q5 0 5 5v21q0 5-5 5H12q-5 0-5-5z"/><circle cx="30" cy="32" r="12" fill="#a9b2c0"/><circle cx="30" cy="32" r="9" fill="#1c2231"/><circle cx="45" cy="23" r="2" fill="#ffd85d"/></svg>카메라</div>
+</div></div>
+</article>
+</template>
+<script src="../landscape.js"></script>
+<script>
+for(const [key,name,file] of [['A','열리는 문','door'],['B','초록 전동차','train'],['C','노선 화살표','route']]){
+ const card=document.querySelector('template').content.cloneNode(true);
+ card.querySelector('h2').innerHTML='<b>'+key+'</b>'+name;
+ card.querySelectorAll('.icon').forEach(img=>img.src='shortcut-'+file+'.svg');
+ document.querySelector('section').append(card);
+}
+function wallpaper(time){
+ const {sky,svg}=drawLandscape(0,time,0,'#00a84d',null);
+ document.body.style.setProperty('--sky',sky);
+ document.querySelectorAll('.wall').forEach(img=>img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg));
+}
+document.querySelectorAll('nav').forEach((group,k)=>group.querySelectorAll('button').forEach((button,index)=>{
+ button.onclick=()=>{
+  group.querySelector('[aria-pressed=true]').setAttribute('aria-pressed','false');
+  button.setAttribute('aria-pressed','true');
+  if(k)wallpaper(index+1);else document.body.classList.toggle('round',index===1);
+ };
+}));
+wallpaper(2);
+</script>
+</html>

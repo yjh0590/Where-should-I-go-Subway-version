@@ -1,0 +1,12 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+ <defs>
+  <linearGradient id="sky" x2=".4" y2="1"><stop stop-color="#203f67"/><stop offset="1" stop-color="#081b36"/></linearGradient>
+  <linearGradient id="door" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#d2e5f3"/></linearGradient>
+ </defs>
+ <path fill="url(#sky)" d="M0 0h128v128H0z"/>
+ <path fill="url(#door)" d="M25 101V41q0-14 14-14h15v74zM75 27h14q14 0 14 14v60H75z"/>
+ <g fill="#173251"><rect x="32" y="36" width="15" height="27" rx="5"/><rect x="82" y="36" width="14" height="27" rx="5"/></g>
+ <path d="M25 77h29m21 0h28" stroke="#19c995" stroke-width="6"/>
+ <path d="M47 79h54M86 64l15 15-15 15" fill="none" stroke="#0c2440" stroke-width="20" stroke-linejoin="round" stroke-linecap="round"/>
+ <path d="M47 79h54M86 64l15 15-15 15" fill="none" stroke="#4bf3b0" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>
