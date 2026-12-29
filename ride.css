@@ -1,0 +1,123 @@
+@font-face{
+  font-family:"Ride Pretendard";
+  src:url("./fonts/PretendardVariable.woff2") format("woff2");
+  font-weight:100 900;
+  font-display:swap;
+}
+body.themed {
+  --paper:#fff;--ink:#102342;--muted:#536682;--edge:#dce5f0;--soft:#f0f4fa;--action:#1959df;--sky:#e7f2ff;
+  padding:0; background:#edf2f8; color:var(--ink);letter-spacing:-.018em;
+  font-family:'Ride Pretendard','Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+}
+body.night{--paper:#111d31;--ink:#eff6ff;--edge:#31425c;--muted:#b5c7df;--soft:#1d2e47;--action:#85b6ff;--sky:#1d3352;background:#0c1626;color-scheme:dark}
+body.large{font-size:19px}
+.app [hidden],.app>header,.app>.line-selector,#doorHero{display:none!important}
+body .app{max-width:460px;background:var(--paper);padding-bottom:calc(24px + env(safe-area-inset-bottom));min-height:100dvh}
+.app :is(button,select,input){font:inherit;color:inherit;letter-spacing:inherit;cursor:pointer}
+.topbar button,main button,dialog button,main select{border:0;background:none}
+.topbar,.sheetTop,.tripTop,#settings label,.field,.recent{display:flex;align-items:center}
+.topbar,.sheetTop,.tripTop,#settings label{justify-content:space-between}
+.topbar{padding:calc(12px + env(safe-area-inset-top)) 16px 8px 24px;background:var(--sky)}
+.themed .topbar h1{font-size:21px;font-weight:700;font-family:inherit;color:var(--ink);margin:0;letter-spacing:-.035em}
+.topbar h1 span{color:var(--action)}
+.topbar button,.sheetTop button,.star{width:44px;height:44px;display:grid;place-items:center;font-size:24px}
+#scene{background:var(--sky)}
+#scene h2{font-size:clamp(25px,7.4vw,32px);line-height:1.34;padding:16px 24px 0;letter-spacing:-.04em;word-break:keep-all}
+#scene img{width:100%;height:auto;display:block;margin-top:4px}
+.night #scene img{filter:brightness(.78)}
+#form,#journey{padding:24px}
+.tabs{display:flex;background:var(--soft);padding:4px;border-radius:14px}
+.tabs button{flex:1;min-height:44px;color:var(--muted);font-weight:600;border-radius:11px}
+.tabs [aria-pressed=true]{background:var(--paper);color:var(--action);box-shadow:0 1px 3px #1429581a}
+.fields{margin-top:20px;border-block:1px solid var(--edge)}
+.field{position:relative;width:100%;min-height:64px;gap:12px;text-align:left;padding-right:24px}
+.field+.field{border-top:1px solid var(--edge)}
+.field span{width:56px;flex:none;color:var(--muted);font-size:.9em}
+.field:after{content:"";width:8px;height:8px;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg);position:absolute;right:6px;pointer-events:none}
+#stationPick:after{transform:rotate(-45deg)}
+#ride select,#chosen{flex:1;min-width:0;font-size:1.05em;font-weight:600;appearance:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:16px 0}
+#ride select{padding-right:26px;margin-right:-24px}
+#ride option{color:var(--ink);background:var(--paper)}
+#chosen.empty{color:var(--muted);font-weight:400}
+#lineDot{background:var(--line);border-radius:50%;width:14px;height:14px;margin-right:-4px}
+#explain,#note,#settings p{font-size:.88em;line-height:1.6;color:var(--muted);word-break:keep-all}
+#explain{margin:16px 0 20px}
+.app .primary,.app .secondary{display:block;width:100%;border-radius:14px;min-height:56px;font-size:1.06em;font-weight:600;padding:12px}
+.app .primary{background:#1959df;color:white}
+.app .secondary{margin:12px 0;background:var(--soft);color:var(--action)}
+.app button:disabled{opacity:.5;cursor:default}
+#history h3{margin:24px 0 8px;font-size:1em}
+.recent{border-bottom:1px solid var(--edge)}
+.recent button:first-child,#results button{flex:1;text-align:left;padding:16px 0;overflow-wrap:anywhere}
+.recent small{display:block;margin-top:4px;color:var(--muted)}
+.star{color:var(--muted)}
+.star[aria-pressed=true]{color:#ce8500}
+dialog{margin:auto;width:min(92%,412px);border:0;border-radius:22px;background:var(--paper);color:var(--ink);padding:20px;max-height:88dvh}
+dialog::backdrop{background:#0a204766}
+.sheetTop h2{font-size:1.25em}
+#query{width:100%;border-radius:12px;border:1px solid var(--edge);background:var(--soft);padding:14px;margin:12px 0;cursor:text}
+#results{height:51dvh;overflow:auto;overscroll-behavior:contain}
+#results button{display:block;width:100%;border-bottom:1px solid var(--edge)}
+#settings label{min-height:52px}
+#settings input{width:22px;height:22px;accent-color:#1959df}
+#credits footer,#credits a{color:var(--muted);line-height:1.7}
+.inRide .topbar{background:var(--paper)}
+#journey{padding-top:12px;text-align:center}
+.tripTop{gap:8px;text-align:left;color:var(--muted);font-size:.9em;flex-wrap:wrap}
+#tripLine{display:flex;align-items:center;gap:8px;color:var(--ink)}
+#tripLine:before{content:"";width:12px;height:12px;border-radius:50%;background:var(--line)}
+#board{margin:20px 0 24px;padding:28px 0;background:var(--soft);border-radius:24px;word-break:keep-all}
+#phase{font-weight:600;color:var(--muted)}
+#stationTitle{font-size:2.15em;letter-spacing:-.035em;margin:8px 12px;overflow-wrap:anywhere}
+#rail{display:grid;grid-template-columns:1fr 28px 1fr;position:relative;align-items:start;padding-top:12px;color:var(--muted);font-size:.86em}
+#rail:before{content:"";position:absolute;top:20px;width:100%;height:6px;background:var(--line)}
+#rail i{height:22px;width:22px;justify-self:center;background:var(--paper);border:6px solid var(--line);border-radius:50%;z-index:1}
+#rail span{padding:28px 4px 0;overflow-wrap:anywhere}
+#answer{font-size:clamp(32px,11vw,50px);letter-spacing:-.035em;color:var(--action);margin:20px 8px 8px}
+.large #answer{font-size:3em}
+#proof{font-weight:600;font-size:.95em}
+#note{margin:12px 16px 0;white-space:pre-line}
+#diagram{--cushion:#dce6f3;--seat-edge:#95aaca;margin:12px auto 0}
+.night #diagram{--cushion:#405471;--seat-edge:#8297b5}
+.travel{display:flex;align-items:center;justify-content:center;gap:4px;color:var(--muted);font-size:.9em;font-weight:600}
+.cabin{width:min(100%,288px);display:block;margin:6px auto 0}
+.left .egress{transform:translateX(300px) scaleX(-1)}
+#ride #answer{margin-top:12px}
+#ride #answer,#stationTitle{font-weight:740}
+#ride #stationTitle{line-height:1.2}
+#ride #proof{font-weight:550}
+#ride #note{line-height:1.5}
+@media(max-height:740px){.cabin{max-width:246px}#journey #board{padding:16px 0;margin-top:12px}}
+#pointer .hero-compass{display:block;width:clamp(148px,22dvh,192px);margin:16px auto 8px;border:2px solid var(--edge);background:var(--paper)}
+#pointer .bearing-label.north{color:var(--muted)}
+#aim,#compassNotice{font-size:.92em;font-weight:550;line-height:1.45;margin:8px 12px;color:var(--muted)}
+#compassNotice{margin-top:18px}
+#retryCompass{display:block;margin:4px auto 0;min-height:44px;color:var(--action);font-weight:650}
+#board.progress:has(#pointer:not([hidden])){padding:20px 0}
+#board.progress:has(#pointer:not([hidden])) #stops{margin-block:16px}
+#pointer .hero-arrow-wrap{opacity:1}
+#pointer .hero-arrow-fill{fill:var(--action)}
+#pointer .hero-center-dot{display:none}
+#board.waiting{padding:56px 8px}
+#board.waiting #answer,#board.progress #answer{font-size:1.4em}
+#board.progress #stationTitle{font-size:2.55em}
+#reportBar{margin-top:24px;color:var(--ink)}
+#reportBar button,#logs button,#logs summary,#logs .label,#logs textarea{background:var(--paper);color:var(--ink)}
+#logs .card,#logs .fold-body{background:var(--soft)}
+@media(max-height:720px){#scene img{margin-top:0}#scene h2{font-size:24px;padding-top:0}#form{padding-top:16px}.field{min-height:56px}}
+@media(max-width:360px){#form,#journey{padding-inline:16px}.field{gap:8px}}
+@media(min-width:600px){body.themed{padding:24px 0}.app{border-radius:24px;overflow:hidden}}
+#stops{display:flex;align-items:flex-start;margin:28px 12px;position:relative;font-size:.85em}
+#stops:before{content:"";position:absolute;left:10%;right:10%;height:4px;top:7px;background:var(--line)}
+#stops span{flex:1;min-width:0;position:relative;word-break:break-all}
+#stops span:before{content:"";display:block;margin:2px auto 8px;width:8px;height:8px;background:var(--paper);border:3px solid var(--line);border-radius:50%}
+#stops span:last-child:before{background:var(--line)}
+#journey.live #changeBound,#journey #fallback{background:none;color:var(--muted);font-size:.92em;min-height:44px;margin:4px 0}
+#journey.live #board{margin-bottom:8px}
+#reportBar{margin-top:12px;border-color:var(--edge)}
+#reportBar .report-q{color:var(--muted);font-weight:500}
+#reportBar button{border-radius:12px;border-color:var(--edge)}
+#reportBar .report-done{color:var(--ink)}
+#scene img{pointer-events:none}
+@media(max-width:360px){#scene h2{font-size:23px}.large #answer{font-size:2.2em}}
+@media(prefers-reduced-motion:reduce){.app *{transition:none!important;animation:none!important}}

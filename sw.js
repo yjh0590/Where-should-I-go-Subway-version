@@ -1,9 +1,13 @@
 // 내리는 문 — 4단계 API 연결용 오프라인 캐시
 // 화면·데이터 파일을 바꿔 배포할 때마다 버전을 올려야 사용자 기기의 오래된 캐시가 교체됩니다.
-const CACHE = "naerineun-mun-step4-v12";
+const CACHE = "naerineun-mun-ride-v15";
 const APP_ASSETS = [
   "./",
   "./index.html",
+  "./ride.css",
+  "./fonts/PretendardVariable.woff2",
+  "./ride.js",
+  "./train.svg",
   "./config.js",
   "./data/stations-seoul.js",
   "./data/platform-types-seoul.js",
@@ -22,7 +26,7 @@ self.addEventListener("install", event => {
 self.addEventListener("activate", event => {
   event.waitUntil(
     caches.keys().then(keys =>
-      Promise.all(keys.filter(key => key !== CACHE).map(key => caches.delete(key)))
+      Promise.all(keys.filter(key => key.startsWith("naerineun-mun-") && key !== CACHE).map(key => caches.delete(key)))
     )
   );
   self.clients.claim();

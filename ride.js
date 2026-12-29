@@ -1,0 +1,248 @@
+// The tracking engine owns the live position. A lookup never changes it.
+(() => {
+  let manual=false, lookup=false;
+  const read=(key,fallback)=>{
+    try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}
+  };
+  const save=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value))}catch{}};
+  const routes=[];
+  for(const [id,line] of Object.entries(LINE_CATALOG)){
+    if(!line.supported) continue;
+    (line.routes||[null]).forEach((route,index)=>{
+      const title=line.name+(line.routes?.length>1?" · "+route.name:"");
+      const key=id+"/"+index;
+      routes.push({key,id,index,title});
+      $("routePick").add(new Option(title,key));
+    });
+  }
+  const routeKey=()=>activeLineId+"/"+Math.max(0,activeLine().routes?.indexOf(activeRoute)??0);
+  const short=name=>name.replace(/\(.*?\)/g,"");
+  const exact=()=>STATIONS.findIndex(s=>s.name===destName);
+  const loop=()=>activeRoute?.id==="eungam-loop";
+  const boundText=d=>loop()?"응암순환":activeRoute?.circular?(d==="down"?"내선순환":"외선순환"):
+    (d==="down"?STATIONS.at(-1):STATIONS[0]).name+" 방면";
+  $("pointer").prepend($("heroCompass"));
+  $("retryCompass").onclick=()=>{if(autoTracking) startCompass()};
+  $("journey").append($("reportBar"));
+  $("logs").append($("reportFold"));
+  $("credits").append(document.querySelector("footer"));
+  document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>b.closest("dialog").close());
+  $("prefs").onclick=()=>$("settings").showModal();
+  for(const key of ["buzz","awake","large","night"]){
+    const input=$(key);
+    input.checked=read("setting:"+key,key==="night"?matchMedia("(prefers-color-scheme: dark)").matches:["buzz","awake"].includes(key));
+    const apply=()=>{
+      if(key==="large"||key==="night") document.body.classList.toggle(key,input.checked);
+      if(key==="awake") input.checked?requestWakeLock():releaseWakeLock();
+    };
+    input.onchange=()=>{save("setting:"+key,input.checked);apply()};
+    apply();
+  }
+  $("buzz").disabled=!("vibrate" in navigator);
+  $("buzzInfo").textContent=$("buzz").disabled?"이 브라우저에서는 진동을 지원하지 않아요.":"왼쪽은 길게 한 번, 오른쪽은 짧게 두 번 울려요.";
+  $("awake").disabled=!("wakeLock" in navigator);
+  let saved=read("rides",[]);
+  if(!Array.isArray(saved)) saved=[];
+  const same=(a,b)=>a.key===b.key&&a.name===b.name&&a.manual===b.manual;
+  function remember(){
+    if(exact()<0) return;
+    const item={key:routeKey(),name:destName,manual,bound:manual?$("bound").value:""};
+    item.direction=manual?boundText(item.bound):"";
+    item.star=saved.some(s=>same(item,s)&&s.star);
+    saved=[item,...saved.filter(s=>!same(item,s))];
+    let recent=0;
+    saved=saved.filter(s=>s.star||++recent<=5);
+    save("rides",saved);
+    $("forget").textContent="최근 이용 기록 지우기";
+    historyList();
+  }
+  function historyList(){
+    const list=$("history");
+    list.replaceChildren();
+    for(const star of [true,false]){
+      const items=saved.filter(s=>!!s.star===star);
+      if(!items.length) continue;
+      const title=document.createElement("h3");
+      title.textContent=star?"즐겨찾기":"최근 이용";
+      list.append(title);
+      for(const item of items){
+        const route=routes.find(r=>r.key===item.key);
+        if(!route) continue;
+        const row=document.createElement("div"),go=document.createElement("button"),fav=document.createElement("button");
+        row.className="recent";
+        go.textContent=stationLabel(item.name);
+        const sub=document.createElement("small");
+        sub.textContent=route.title+" · "+(item.manual?(item.direction||"직접 조회"):"자동 안내");
+        go.append(sub);
+        go.onclick=()=>{
+          changeRoute(route);
+          setDestination(item.name);
+          modeChoice(item.manual);
+          if(item.manual) $("bound").value=item.bound;
+          if(exact()>=0) begin();
+        };
+        fav.className="star";fav.textContent=star?"★":"☆";
+        fav.setAttribute("aria-label",item.name+" 즐겨찾기");fav.setAttribute("aria-pressed",star);
+        fav.onclick=()=>{item.star=!star;save("rides",saved);historyList()};
+        row.append(go,fav);list.append(row);
+      }
+    }
+  }
+  $("forget").onclick=()=>{saved=saved.filter(s=>s.star);save("rides",saved);historyList();$("forget").textContent="최근 기록을 지웠어요"};
+  function changeRoute(route){
+    selectLine(route.id,route.index);
+    if(exact()<0) destName="";
+    updateForm();
+  }
+  $("routePick").onchange=e=>changeRoute(routes.find(r=>r.key===e.target.value));
+  function modeChoice(value){
+    manual=value;
+    $("autoMode").setAttribute("aria-pressed",!manual);
+    $("manualMode").setAttribute("aria-pressed",manual);
+    $("boundField").hidden=!manual;
+    updateForm();
+  }
+  $("manualMode").onclick=()=>modeChoice(true);
+  $("autoMode").onclick=()=>modeChoice(false);
+  function updateForm(){
+    $("routePick").value=routeKey();
+    const chosen=exact()>=0;
+    $("chosen").textContent=chosen?destName:manual?"역 검색":"모든 역 안내";
+    $("chosen").classList.toggle("empty",!chosen);
+    const old=$("bound").value;
+    $("bound").replaceChildren();
+    for(const d of ["down","up"]){
+      if(loop()&&d==="up") continue;
+      if(chosen&&!activeRoute?.circular&&exact()===(d==="down"?0:STATIONS.length-1)) continue;
+      $("bound").add(new Option(boundText(d),d));
+    }
+    if([...$("bound").options].some(o=>o.value===old)) $("bound").value=old;
+    $("explain").textContent=manual?"위치 권한 없이 내릴 역의 문 방향을 확인해요.":chosen?"휴대폰을 돌리면 화살표가 내릴 역의 문 쪽을 가리켜요.":"위치와 나침반을 이용해 매 역마다 문 방향을 화살표로 안내해요.";
+    if(!Object.keys(DOOR_DIRECTIONS).length) $("explain").textContent="이 노선은 문 정보가 부족해요. 자동 안내로 남은 역을 확인할 수 있어요.";
+    $("begin").textContent=manual?"문 방향 조회":"실시간 안내 시작";
+    $("begin").disabled=manual&&!chosen;
+  }
+  const initials=s=>Array.from(s,c=>"ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ"[Math.floor((c.charCodeAt(0)-44032)/588)]||c).join("");
+  function search(){
+    const q=$("query").value.trim().replace(/\s/g,"").toLowerCase();
+    const list=$("results");
+    list.replaceChildren();list.scrollTop=0;
+    function add(name){
+      const btn=document.createElement("button");
+      btn.textContent=name||"모든 역 안내";
+      btn.onclick=()=>{setDestination(name);updateForm();$("searchSheet").close()};
+      list.append(btn);
+    }
+    if(!manual&&!q) add("");
+    for(const {name} of STATIONS){
+      const text=stationLabel(name).replace(/\s/g,"").toLowerCase();
+      if(text.includes(q)||initials(text).includes(q)||stationLabel(plainStationName(name)).includes(q)) add(name);
+    }
+    if(!list.childElementCount) list.textContent="이 구간에 없는 역이에요. 노선과 지선을 확인해 주세요.";
+  }
+  $("query").oninput=search;
+  function openSearch(){
+    $("query").value="";search();$("searchSheet").showModal();$("query").focus();
+  }
+  $("stationPick").onclick=openSearch;
+  function render(){
+    const live=autoTracking||state!=="IDLE";
+    const show=lookup||live;
+    document.body.classList.toggle("inRide",show);
+    $("scene").hidden=$("form").hidden=show;
+    $("journey").hidden=!show;
+    if(!show){
+      updateForm();
+      if($("heroSource").textContent==="안내 완료") $("explain").textContent="목적지를 지나 안내를 종료했어요.";
+      if($("heroSource").textContent==="위치 권한 필요") $("explain").textContent="위치 권한이 꺼져 있어요. 직접 조회를 이용하거나 위치 권한을 허용해 주세요.";
+      if($("heroSource").textContent==="추적 수단 없음") $("explain").textContent="위치를 확인할 수 없어요. 직접 조회를 이용해 주세요.";
+      return;
+    }
+    const waiting=!lookup&&state==="IDLE";
+    const moving=state==="MOVING"||state==="ESTIMATING";
+    const d=lookup?$("bound").value:dir;
+    const target=lookup?exact():moving?nextIdx:curIdx;
+    const dest=lookup?-1:activeDest();
+    const remaining=dest<0?-1:stepsAhead(curIdx,dest,d);
+    const progress=!waiting&&remaining>0&&target!==dest;
+    const ref=progress?dest:target;
+    const name=STATIONS[ref]?.name||"";
+    const info=doorInfo(name,false,d);
+    const pointing=!lookup&&!waiting&&!!info.side&&canPointDoor();
+    const back=d==="down"?"up":"down";
+    const near=b=>neighborIdx(ref,b)===ref?"":short(STATIONS[neighborIdx(ref,b)].name);
+    $("tripLine").textContent=activeLine().name+(waiting?"":" · "+boundText(d));
+    $("signal").textContent=lookup?"직접 조회":$("heroSource").textContent;
+    $("board").className=waiting?"waiting":progress?"progress":"";
+    $("phase").textContent=waiting?"자동 안내":lookup?"내릴 역":progress?stationLabel(name)+"까지":target===dest?(moving?"다음 역에서 내려요":"내릴 역에 도착했어요"):moving?"다음 역":"이번 역";
+    $("stationTitle").textContent=waiting?"위치 찾는 중":progress?remaining+"정거장":name.replace(/\(.+?\)/g,"");
+    $("rail").hidden=waiting||progress;
+    $("behind").textContent=near(back);
+    $("onward").textContent=near(d);
+    $("stops").hidden=!progress;
+    if(progress){
+      const stops=[];
+      for(let i=curIdx,n=0;n<=remaining;n++,i=neighborIdx(i,d)){
+        if(remaining>4&&n>1&&n<remaining-1){
+          if(n===2) stops.push("…");
+        }else stops.push(short(STATIONS[i].name));
+      }
+      $("stops").replaceChildren(...stops.map(name=>{
+        const el=document.createElement("span");
+        el.textContent=name;
+        return el;
+      }));
+    }
+    $("pointer").hidden=!pointing;
+    $("compassNotice").hidden=lookup||!autoTracking||pointing||(!waiting&&!info.side);
+    $("compassMessage").textContent=sensorReliable?"나침반 연결됨":
+      sensorReason==="방향 확인 중"?"나침반 연결 중":$("tiltStatus").textContent;
+    $("retryCompass").hidden=sensorReliable||!["방향 신호 없음","방향 신호 끊김","방향 센서 없음","나침반 없음"].includes(sensorReason);
+    $("diagram").hidden=pointing||progress||waiting||!info.side;
+    $("diagram").className=info.side||"";
+    $("answer").textContent=waiting?"":(progress?"내릴 역 · ":"")+(info.side?sideWordOf(info.side)+" 문":"문 정보 없음");
+    $("proof").textContent=waiting?"":({mine:"내가 기록한 정보",confirmed:"현장 확인",derived:"승강장 구조로 추정",table:"베타 자료"})[info.source]||"";
+    const caution=info.side?"실제 문은 열차 안내로 확인하세요.":"열차 안내 방송을 확인하세요.";
+    $("note").textContent=waiting?"지하에서는 위치 확인이 늦어질 수 있어요.":progress?
+      (moving?"다음 역 ":"현재 역 ")+stationLabel(STATIONS[target].name)+"\n"+(pointing?"현재 구간 기준으로 추정한 방향이에요.":caution):
+      (dest>=0&&remaining<0?"목적지와 방면이 달라요.\n":"")+
+      (pointing?"화살표는 휴대폰 기준 추정 방향이에요.\n좌우는 열차 진행 방향 기준이에요.":caution);
+    $("changeBound").hidden=lookup?$("bound").options.length<2:waiting||loop();
+    $("changeBound").textContent=boundText(back)+(lookup?" 보기":"으로 변경");
+    $("fallback").hidden=lookup;
+    $("journey").classList.toggle("live",!lookup);
+    $("finish").textContent=lookup?"다른 역 조회":"안내 종료";
+    $("reportBar").hidden=lookup||waiting||!activeLine().supported;
+  }
+  function begin(){
+    $("installTip").style.display="none";
+    remember();
+    lookup=manual;
+    if(!lookup){
+      dir="down";dirLocked=false;dirManual=false;
+      autoToggle();
+    }
+    render();window.scrollTo(0,0);
+  }
+  function finish(){
+    lookup=false;
+    stopAll();state="IDLE";lastFix=null;
+    setSource("","대기 중");computeDoor();
+    window.scrollTo(0,0);
+  }
+  $("begin").onclick=begin;
+  $("finish").onclick=finish;
+  $("changeBound").onclick=()=>{
+    if(!lookup){
+      trackedTrainNo=null;
+      setDir(dir==="down"?"up":"down",true);
+      return;
+    }
+    $("bound").value=$("bound").value==="down"?"up":"down";
+    remember();render();
+  };
+  $("fallback").onclick=()=>{finish();modeChoice(true);if(exact()<0)openSearch();else {if([...$("bound").options].some(o=>o.value===dir)) $("bound").value=dir;begin()}};
+  window.refreshRide=render;
+  new MutationObserver(()=>{$("signal").textContent=lookup?"직접 조회":$("heroSource").textContent}).observe($("heroSource"),{childList:true});
+  historyList();render();
+})();
