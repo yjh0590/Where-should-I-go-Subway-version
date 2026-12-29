@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>내리는 문 · 한강의 여섯 가지 날씨</title>
+<style>
+@font-face{font-family:Ride;src:url("../fonts/PretendardVariable.woff2")}
+*{box-sizing:border-box;margin:0}
+body{background:#f2f5f9;color:#102342;font:16px Ride,'Malgun Gothic',sans-serif;letter-spacing:-.02em}
+main{max-width:818px;margin:auto;padding:22px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+h2{font-size:17px;display:flex;align-items:center;gap:10px;margin:0 0 9px 4px}
+h2 span{font-size:13px;font-weight:600;color:#687892;letter-spacing:.04em}
+article{background:var(--sky);border-radius:21px;overflow:hidden;box-shadow:0 1px 3px #1023420d;container-type:inline-size}
+header{display:flex;align-items:center;justify-content:space-between;padding:5.2cqw 6.1cqw 0;font-size:5.4cqw;font-weight:730;letter-spacing:-.035em}
+header i{color:#00833d;font-style:normal}header svg{width:6cqw}
+p{padding:7.3cqw 6.1cqw 1.4cqw;font-size:7.4cqw;line-height:1.34;font-weight:730;letter-spacing:-.04em}
+div{--line:#00a84d}
+@media(max-width:640px){main{grid-template-columns:1fr;max-width:440px;padding:16px}}
+</style>
+<main></main>
+<script src="./landscape.js"></script>
+<script>
+const weather=[
+ ['맑음','#c6edff','#fff9da','#b5dbe2','#84c7bd','#5baca5','#347684','#84d8e7','#368791','#146e61','#6cbd89','#ffca48','#dcf7ff'],
+ ['구름 많음','#cddfee','#e5f0f2','#b2c7d6','#90aabe','#7896ae','#4b657e','#9fbecf','#61859d','#355e68','#77a299','#ffe094','#ecf4fc'],
+ ['비','#a2b9d0','#cfdee5','#9eb5cc','#708da7','#607e9c','#314e70','#729db4','#405d82','#244659','#4c7980','#d3eeff','#ffe4a2'],
+ ['눈','#cbd6ed','#f4f8ff','#c5d1e5','#99aecf','#899ec0','#4e6490','#c8dced','#859dc0','#506588','#829fbf','#f4fbff','#ffebba'],
+ ['안개','#dbe8e8','#ffffff','#d4e0e3','#aebfc2','#8ba5a9','#536e78','#afc4c7','#718d97','#3e6268','#799896','#fffadc','#fdf9dc'],
+ ['비 갠 뒤','#c8e8fa','#fff4db','#b4d3de','#8bbfbc','#61a2ae','#3e7586','#7ed3df','#419097','#14705d','#7dbd80','#ffdc72','#fff7da']
+];
+const palette=['#dbf4ff','#fff9dd','#b8dce1','#8bc5c3','#62aaa9','#367885','#8cd8e4','#407f85','#176d68','#6cbd89','#ffce56','#dcf7ff'];
+const many=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
+let seed=313;
+const random=n=>Math.floor((seed=seed*16807%2147483647)*n/2147483647);
+function cloud(x,y,s,color='#fff',opacity=1){
+ return '<path transform="translate('+x+' '+y+') scale('+s+' '+(s*.78)+')" opacity="'+opacity+'" fill="'+color+'" d="M0 0Q-6-19 16-21C21-43 55-44 64-25Q85-32 96-13Q114-13 117 0Z"/>';
+}
+function scene(type,colors){
+ let svg=landscape('day').svg;
+ palette.forEach((c,i)=>svg=svg.replaceAll(c,colors[i]));
+ const sun=(x,y,r)=>'<circle cx="'+x+'" cy="'+y+'" r="'+(r+10)+'" fill="#ffefb1" opacity=".34"/><circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+colors[10]+'"/>';
+ let air='',mist='',front='',water='';
+ if(type===0){
+   air=sun(325,25,20)+cloud(-28,40,.67)+cloud(233,31,.43)+cloud(367,44,.69)+'<path d="M110 13q6 0 10 6 3-6 10-7m5 13q4 0 8 4 2-4 6-5" fill="none" stroke="#347684" stroke-width="1.8" stroke-linecap="round"/>';
+ }else if(type===1){
+   air=sun(303,25,19)+cloud(-38,41,1.14)+cloud(48,50,.88,'#e0ebf5')+cloud(-20,56,.95,'#b6cadf')+cloud(296,44,1.32)+cloud(244,47,.85,'#f6fbff')+cloud(322,57,1.24,'#b7cce0')+cloud(214,14,.41);
+ }else if(type===2){
+   air=cloud(-48,43,1.25,'#809bb7')+cloud(18,51,.97,'#94aec6')+cloud(217,39,1.08,'#8ba4be')+cloud(304,39,1.38,'#728eae');
+   mist='';
+   front='<g stroke-linecap="round">'+many(150,()=>{const x=random(445),y=random(193),n=5+random(10);return '<path d="M'+x+' '+y+'l-'+(n*.38)+' '+n+'" stroke="#eefaff" opacity="'+(.22+random(5)*.11)+'" stroke-width="'+(.7+random(3)*.34)+'"/>'})+'</g>';
+   water=many(25,()=>'<ellipse cx="'+random(420)+'" cy="'+(164+random(26))+'" rx="'+(3+random(7))+'" ry="1.3" fill="none" stroke="#cbe7ff" opacity=".55"/>');
+ }else if(type===3){
+   air=cloud(-35,35,.97,'#edf4ff')+cloud(267,43,1.36,'#ebf4ff')+cloud(346,48,.83,'#fff');
+   mist='<path d="M0 86Q53 59 99 71C143 76 154 48 191 49S246 83 301 71T420 67" stroke="#fafcff" fill="none" stroke-width="4"/>';
+   front='<path fill="none" stroke="#fff" stroke-linecap="round" stroke-width="4" d="M0 101h93m9 0h96m8 0h96m7 0h18m24 36h69M0 155q11-4 19 6t18 6q15-9 23 4M420 154q-10-2-18 7t-17 5q-11-6-25 4"/>';
+   front+=many(148,()=>'<circle cx="'+random(420)+'" cy="'+random(190)+'" r="'+(.7+random(19)/10)+'" fill="white" opacity="'+(.55+random(46)/100)+'"/>');
+   front+=many(6,i=>'<path d="M0-5v10m-4.33-7.5 8.66 5m0-5-8.66 5" stroke="white" stroke-width="1.7" stroke-linecap="round" transform="translate('+(23+65*i)+' '+(9+random(76))+')"/>');
+ }else if(type===4){
+   air=sun(309,33,21);
+   mist='<defs><linearGradient id="fog" x2="0" y2="1"><stop stop-color="#f2f9f8" stop-opacity="0"/><stop offset=".75" stop-color="#f2f9f8" stop-opacity=".82"/><stop offset="1" stop-color="#f2f9f8" stop-opacity=".15"/></linearGradient></defs><rect y="23" width="420" height="83" fill="url(#fog)"/><g stroke="#f7ffff" stroke-linecap="round" fill="none"><path opacity=".72" stroke-width="5" d="M-5 51h82m-49 11h103m93 0h74m-33 11h99m-32-29h100"/><path opacity=".78" stroke-width="2.8" d="M56 39h72m-5 35h60m171-19h58M2 81h37"/></g>';
+ }else{
+   air=many(6,i=>'<path d="M'+(208+i*5)+' 98a'+(91-i*5)+' '+(91-i*5)+' 0 0 1 '+(182-10*i)+' 0" stroke="'+['#ff8683','#ffb76c','#ffdd73','#78d9a3','#72b9fa','#b2a1eb'][i]+'" stroke-width="5.4" fill="none" opacity=".85"/>');
+   air+=sun(77,24,18)+cloud(-36,45,1.12)+cloud(49,47,.55)+cloud(330,54,1.12)+cloud(196,46,.58);
+   front='<path fill="#fffde0" d="M105 8l2 6 5 2-5 2-2 6-2-6-5-2 5-2zm34 25 1 4 4 1-4 1-1 4-1-4-4-1 4-1zm230-22 1 4 5 1-5 2-1 4-1-4-4-2 4-1z"/>';
+ }
+ svg=svg.slice(0,svg.indexOf('<circle cx="325"'))+air+svg.slice(svg.indexOf('<path d="M0 72'));
+ if(type===2||type===3) svg=svg.replace('#22435a','#ffe8ac').replaceAll('opacity="0.34"','opacity=".8"');
+ if(type!==0) svg=svg.replace(/<path d="M[^"]+" stroke="[^"]+" opacity="\.68" stroke-width="2"\/>/g,'');
+ svg=svg.replace('<rect y="98"',mist+'<rect y="98"').replace('<rect y="144"', '</g>'+water+'<g fill="'+colors[5]+'"><rect y="144"');
+ return svg.replace('</svg>',front+'</svg>');
+}
+weather.forEach(([name,...colors],i)=>{
+ const section=document.createElement('section');
+ section.innerHTML='<h2><span>0'+(i+1)+'</span>'+name+'</h2><article style="--sky:'+colors[0]+'"><header><b>내리는 문<i>.</i></b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 7h5m4 0h9M3 17h10m4 0h4"/><circle cx="10" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg></header><p>이번 역은<br>어느 쪽 문이 열릴까요?</p><div></div></article>';
+ section.querySelector('div').attachShadow({mode:'open'}).innerHTML='<style>svg{width:100%;display:block}</style>'+scene(i,colors);
+ document.querySelector('main').append(section);
+});
+</script></html>
