@@ -6,7 +6,6 @@
 }
 body.themed {
   --paper:#fff;--ink:#102342;--muted:#536682;--edge:#dce5f0;--soft:#f0f4fa;--action:var(--day-accent);--sky:color-mix(in srgb,var(--line) 10%,white);
-  --land:color-mix(in srgb,var(--line) 72%,#486583);
   --wash:color-mix(in srgb,var(--line) 7%,var(--paper));
   padding:0; background:#edf2f8; color:var(--ink);letter-spacing:-.018em;
   font-family:'Ride Pretendard','Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif;
@@ -23,27 +22,16 @@ body .app{max-width:460px;background:var(--paper);padding-bottom:calc(24px + env
 .themed .topbar h1{font-size:21px;font-weight:700;font-family:inherit;color:var(--ink);margin:0;letter-spacing:-.035em}
 .topbar h1 span{color:var(--action)}
 .topbar button,.sheetTop button,.star{width:44px;height:44px;display:grid;place-items:center;font-size:24px}
-#scene{background:linear-gradient(var(--sky) 23%,var(--horizon,var(--sky)) 64%)}
+#scene{background:var(--sky);overflow:hidden}
 .topbar button{border-radius:50%}
 #scene h2{font-size:clamp(25px,7.4vw,32px);line-height:1.34;padding:16px 24px 0;letter-spacing:-.04em;word-break:keep-all}
 #scene .city{width:100%;height:auto;display:block;margin-top:4px}
-.city :is(.lights,.moon,.birds){display:none}
-.night .city{--cloud:.45;--car-body:#b5c7dc;--land:color-mix(in srgb,var(--line) 32%,#839abe)}
-body[data-sky=dawn]{--sky:#e0e5ff;--horizon:#ffe6c0;--sun:#ff9260;--land:color-mix(in srgb,var(--line) 22%,#837fb8)}
-body.night[data-sky=dawn]{--sky:#252e54;--horizon:#986980}
-[data-sky=dawn] .sun{transform:translate(-51px,9px)}
-[data-sky=dawn] .birds,[data-sky=sunset] .birds{display:block}
-[data-sky=day] .sun{transform:translateY(-17px)}
-body[data-sky=sunset]{--sky:#ffdfdb;--horizon:#ffb467;--sun:#fff4ac;--land:color-mix(in srgb,var(--line) 15%,#925373)}
-body.night[data-sky=sunset]{--sky:#412c50;--horizon:#c85f54}
-[data-sky=sunset] .sun{transform:translate(27px,-7px) scale(1.15);transform-origin:336px 54px}
-[data-sky=sunset] .city{--paper:#ffd1ac;--cloud:.55;--window:#fff0bb;--car-body:#ae7979}
-.night .birds{stroke:#ffddb6}
-body[data-sky=night]{--sky:#dce4ff;--horizon:#556da4}
-body.night[data-sky=night]{--sky:#121e42;--horizon:#405a92}
-[data-sky=night] .city{--paper:#121d39;--land:color-mix(in srgb,var(--line) 20%,#93abd6);--cloud:0;--window:#ffeba9;--car-body:#8094b4}
-[data-sky=night] .sun{display:none}
-[data-sky=night] .moon,[data-sky=night] .lights,[data-sky=sunset] .lights{display:block}
+body[data-sky]{--sky:var(--scene-sky)}
+body.night[data-sky=dawn]{--sky:#252e54}
+body.night[data-sky=day]{--sky:#16374e}
+body.night[data-sky=sunset]{--sky:#412c50}
+body[data-sky=night]:not(.inRide) :is(.topbar,.topbar h1,#scene){color:#eff6ff}
+body[data-sky=night]:not(.inRide) .topbar h1 span{color:var(--night-accent)}
 #form,#journey{padding:24px}
 .tabs{display:flex;background:var(--wash);padding:4px;border-radius:14px}
 .tabs button{display:flex;align-items:center;justify-content:center;gap:7px;flex:1;min-height:44px;color:var(--muted);font-weight:600;border-radius:11px}

@@ -404,33 +404,7 @@
   <main id="ride">
     <div id="scene">
       <h2>이번 역은<br>어느 쪽 문이 열릴까요?</h2>
-      <svg class="city" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 190">
-      <defs>
-       <pattern id="town" width="98" height="80" patternUnits="userSpaceOnUse"><path fill="color-mix(in srgb,var(--land) 23%,var(--paper))" d="M0 80V37h14v13h7V16h16v48h7V29h12v16h6V5h17v42h5V25h10v55"/></pattern>
-       <pattern id="girder" width="48" height="28" patternUnits="userSpaceOnUse"><path d="M0 1l24 25L48 1M24 0v25" stroke="color-mix(in srgb,var(--land) 49%,var(--paper))" fill="none" stroke-width="3"/></pattern>
-       <pattern id="car" width="112" height="48" patternUnits="userSpaceOnUse" y="85"><rect width="110" height="43" rx="4" fill="var(--car-body,#fff)"/><path fill="none" stroke="color-mix(in srgb,var(--land) 37%,var(--paper))" d="M4 4h102M18 40V9h24v31m-12 0V9m42 31V9h24v31m-12 0V9"/><path stroke="var(--line)" stroke-width="5" d="M0 31h110"/><g fill="var(--window,#183044)"><rect y="11" width="13" height="14" rx="2"/><rect x="21" y="12" width="7" height="12" rx="2"/><rect x="32" y="12" width="7" height="12" rx="2"/><rect x="46" y="11" width="22" height="14" rx="2"/><rect x="75" y="12" width="7" height="12" rx="2"/><rect x="86" y="12" width="7" height="12" rx="2"/><rect x="100" y="11" width="10" height="14" rx="2"/></g></pattern>
-      </defs>
-      <g class="sun" fill="var(--sun,#ffbf52)">
-        <circle cx="336" cy="54" r="38" opacity=".16"/>
-        <circle cx="336" cy="54" r="26"/>
-      </g>
-      <g class="moon" fill="#fff3bd">
-        <path d="M350 10a23 23 0 1 0 12 36A24 24 0 0 1 350 10"/>
-        <path d="M67 12l1.5 5.5L74 19l-5.5 1.5L67 26l-1.5-5.5L60 19l5.5-1.5zM269 29l1 4 4 1-4 1-1 4-1-4-4-1 4-1z"/>
-        <g fill="#fff"><circle cx="21" cy="32" r="1.6"/><circle cx="111" cy="8" r="1.4"/><circle cx="132" cy="41" r="1.8"/><circle cx="208" cy="25" r="1.4"/><circle cx="246" cy="9" r="1.6"/><circle cx="302" cy="18" r="1.2"/><circle cx="394" cy="25" r="1.8"/></g>
-      </g>
-      <path class="birds" d="M77 20q6-1 10 5 2-6 9-7m8 15q4 0 7 4 2-5 7-5" stroke="#765c77" stroke-width="2.5" stroke-linecap="round" fill="none"/>
-      <path fill="color-mix(in srgb,var(--land) 15%,var(--paper))" d="M0 95Q52 57 88 78Q186 20 254 79Q310 54 369 88L420 66V138H0"/>
-      <path fill="color-mix(in srgb,var(--land) 60%,var(--paper))" d="M172 59l3-30h-3l-2-10h6V1h2v18h6l-2 10h-3l3 30z"/><path stroke="white" stroke-width="2" d="M171 23h12"/>
-      <path fill="url(#town)" d="M0 67h110v38h116V52h194v90H0"/>
-      <path class="lights" stroke="#ffe499" stroke-width="3" d="M24 73h4m3 0h3m-10 6h4m45-6h3m-10 6h4m160-9h3m-9 7h3m36-10h4m2 0h3m-9 6h4m38 6h4m9-14h4m-4 6h4m42-8h4m-4 7h4m3 0h3m24 9h4"/>
-      <path opacity="var(--cloud,1)" d="M26 48h64m-47-8h32m151-11h43m-29-7h16" stroke="white" stroke-width="6" stroke-linecap="round"/>
-      <path fill="color-mix(in srgb,var(--land) 31%,var(--paper))" d="M0 147h420v43H0z"/><path stroke="color-mix(in srgb,var(--land) 8%,var(--paper))" stroke-width="3" stroke-linecap="round" d="M12 175h73m40 8h38m45-9h52m26 6h66m30-9h32"/>
-      <path d="M0 137h420v27H0z" fill="url(#girder)"/><path stroke="color-mix(in srgb,var(--land) 65%,var(--paper))" stroke-width="5" d="M0 162h420M0 138h420"/><path stroke="color-mix(in srgb,var(--land) 58%,var(--paper))" stroke-width="14" d="M95 162v28m238-28v28"/>
-      <path fill="#183044" d="M0 91h335v41H0z"/><path fill="url(#car)" d="M0 85h334v43H0z"/>
-      <path fill="var(--line)" d="M327 85h16q10 0 15 11l8 20q4 13-10 13h-29z"/>
-      <path fill="#183044" d="M337 91h12q4 0 6 6l6 15h-24z"/><path stroke="#fff" stroke-width="4" d="M336 120h8m12 0h8"/><path stroke="color-mix(in srgb,var(--land) 72%,var(--paper))" stroke-width="5" d="M0 133h420"/><path stroke="color-mix(in srgb,var(--land) 46%,var(--paper))" stroke-width="4" d="M48 83h45m73 0h48m67 0h30"/>
-      </svg>
+      <div id="skyline" aria-hidden="true"></div>
     </div>
     <div id="form">
       <div class="tabs" role="group" aria-label="안내 방식">
@@ -2254,6 +2228,7 @@ function updateArrow(heading){
 })();
 </script>
 
+<script src="landscape.js"></script>
 <script src="ride.js"></script>
 <div id="installTip" style="display:none;position:fixed;left:16px;right:16px;bottom:16px;z-index:100;
   background:#ffffff;border:1px solid #9db9e9;border-radius:14px;padding:13px 14px;

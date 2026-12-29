@@ -11,7 +11,7 @@
 ## 포함된 파일
 
 - `index.html`: 기존 화면과 위치·방향 계산, 실제 API 응답 처리
-- `ride.js`, `ride.css`는 모바일 화면과 노선별 색상, 직접 조회, 최근 이용과 설정을 담당합니다. 시작 화면의 열차 그림은 `index.html`에 SVG로 포함됩니다.
+- `ride.js`, `ride.css`는 모바일 화면과 노선별 색상, 직접 조회, 최근 이용과 설정을 담당합니다. `landscape.js`는 시간대별 한강 풍경과 노선색을 반영한 열차를 SVG로 그립니다.
 - `comparison/`: 390 × 844 화면 캡처로 만든 전후 비교 시안. 위치와 이동은 모의 상태입니다.
 - `data/stations-seoul.js`: 서울 1~9호선 역 좌표 및 분기·순환 경로
 - `data/metro.js`는 수도권 노선과 분기별 역 순서, 좌표를 담습니다. `python data/build-metro.py`로 재생성하고 `node data/check-metro.cjs`로 검증합니다.

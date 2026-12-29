@@ -8,7 +8,13 @@
     const hourMs=3600000;
     const now=Date.now();
     const hour=(Math.floor(now/hourMs)+9)%24;
-    document.body.dataset.sky=hour<5||hour>=20?"night":hour<8?"dawn":hour<17?"day":"sunset";
+    const phase=hour<5||hour>=20?"night":hour<8?"dawn":hour<17?"day":"sunset";
+    if(document.body.dataset.sky!==phase && typeof landscape==="function"){
+      const {sky,svg}=landscape(phase);
+      document.body.dataset.sky=phase;
+      document.body.style.setProperty("--scene-sky",sky);
+      $("skyline").innerHTML=svg;
+    }
     if(!document.hidden) skyTimer=setTimeout(updateSky,hourMs-now%hourMs);
   }
   updateSky();
