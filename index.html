@@ -399,6 +399,7 @@
 <div class="app">
   <div class="topbar">
     <h1>내리는 문<span>.</span></h1>
+    <a id="skyWeather" href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" hidden></a>
     <button id="prefs" aria-label="설정"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 7h5m4 0h9M3 17h10m4 0h4"/><circle cx="10" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg></button>
   </div>
   <main id="ride">
@@ -481,11 +482,12 @@
       <button aria-label="노선 선택 닫기" data-close>×</button>
     </div>
     <input id="lineQuery" type="search" autocomplete="off" aria-label="노선 검색" placeholder="노선명 또는 초성 검색">
-    <div id="lineChoices"></div>
+    <div id="lineChoices" class="lineChoices"></div>
   </dialog>
-  <dialog id="searchSheet" aria-labelledby="stationHeading"><div class="sheetTop"><h2 id="stationHeading">내릴 역</h2><button aria-label="검색 닫기" data-close>×</button></div>
+  <dialog id="searchSheet" aria-labelledby="stationHeading"><div class="sheetTop"><button id="stationBack" aria-label="노선 목록으로" hidden>‹</button><h2 id="stationHeading" tabindex="-1">내릴 역</h2><button aria-label="검색 닫기" data-close>×</button></div>
     <p id="searchLine"></p>
     <input id="query" type="search" autocomplete="off" aria-label="역 검색" placeholder="수도권 전체 역 이름 또는 초성 검색">
+    <div id="stationLines" class="lineChoices" hidden></div>
     <div id="results"></div>
   </dialog>
   <dialog id="settings" aria-label="설정"><div class="sheetTop"><h2>설정</h2><button aria-label="설정 닫기" data-close>×</button></div>
@@ -729,6 +731,7 @@
   </details>
 
   <footer>
+    서울 날씨는 <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a>의 기상 모델 자료를 배경에 맞게 분류했어요. <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a><br>
     ※ 문 방향은 대부분 승강장 구조로 추정한 값이에요. 화살표도 추정이니 실제 문을 꼭 확인하세요.<br>
     출처: <a href="https://data.seoul.go.kr/dataList/OA-21232/S/1/datasetView.do" target="_blank" rel="noopener">서울시 역사마스터 정보</a> · <a href="https://data.seoul.go.kr/dataList/OA-13305/S/1/datasetView.do" target="_blank" rel="noopener">서울교통공사 역사심도정보</a> (공공누리 제1유형) · <a href="https://data.kric.go.kr/" target="_blank" rel="noopener">국가철도공단 철도데이터포털</a>
     · <a href="https://ko.wikipedia.org/wiki/수도권_전철" target="_blank" rel="noopener">한국어 위키백과 역별 승강장 정보</a>
@@ -2243,6 +2246,7 @@ function updateArrow(heading){
 </script>
 
 <script src="landscape.js"></script>
+<script src="seoul-weather.js"></script>
 <script src="planner.js"></script>
 <script src="ride.js"></script>
 <div id="installTip" style="display:none;position:fixed;left:16px;right:16px;bottom:16px;z-index:100;

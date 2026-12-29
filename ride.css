@@ -21,6 +21,8 @@ body .app{max-width:460px;background:var(--paper);padding-bottom:calc(24px + env
 .topbar{padding:calc(12px + env(safe-area-inset-top)) 16px 8px 24px;background:var(--sky)}
 .themed .topbar h1{font-size:21px;font-weight:700;font-family:inherit;color:var(--ink);margin:0;letter-spacing:-.035em}
 .topbar h1 span{color:var(--action)}
+#skyWeather{margin-left:auto;margin-right:6px;color:inherit;text-decoration:none;font-size:.82em;font-weight:600;padding:10px 2px}
+.inRide #skyWeather{display:none}
 .topbar button,.sheetTop button,.star{width:44px;height:44px;display:grid;place-items:center;font-size:24px}
 #scene{background:var(--sky);overflow:hidden}
 .topbar button{border-radius:50%}
@@ -102,24 +104,28 @@ dialog::backdrop{background:#0a204766}
 #settings label{min-height:52px}
 body:has(dialog[open]){overflow:hidden}
 dialog[open]:is(#lineSheet,#searchSheet){display:flex;flex-direction:column;max-height:86dvh}
-#lineSheet:has(#lineQuery:not([hidden])){height:min(86dvh,800px)}
+#lineSheet:has(#lineQuery:not([hidden])),#searchSheet.endSearch{height:min(86dvh,800px)}
+#searchSheet.endSearch #results{height:auto;flex:1}
+#searchSheet.endSearch #stationHeading{font-size:1.14em}
+#searchSheet.endSearch #searchLine{margin-top:7px}
+#searchSheet.endSearch #searchLine:before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:var(--route-color)}
 .sheetTop{flex:none;gap:8px}
 .sheetTop h2{flex:1}
 .sheetTop button{border-radius:50%;background:var(--soft);width:36px;height:36px;color:var(--muted);line-height:1}
-#lineBack{font-size:30px;padding-bottom:4px}
-#lineChoices,#results{overflow-y:auto;overscroll-behavior:contain;min-height:0;padding:4px;margin:0 -4px}
-#lineChoices{color:var(--muted)}
-#lineChoices h3{font-size:.85em;font-weight:650;margin:4px 0 10px}
-#lineChoices h3:not(:first-child){margin-top:20px}
+#lineBack,#stationBack{font-size:30px;padding-bottom:4px}
+.lineChoices,#results{overflow-y:auto;overscroll-behavior:contain;min-height:0;padding:4px;margin:0 -4px}
+.lineChoices{color:var(--muted)}
+.lineChoices h3{font-size:.85em;font-weight:650;margin:4px 0 10px}
+.lineChoices h3:not(:first-child){margin-top:20px}
 .lineGrid,.segments{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .lineGrid.numbered{grid-template-columns:repeat(3,minmax(0,1fr))}
-#lineChoices button,#bound button{position:relative;display:flex;align-items:center;gap:8px;text-align:left;min-height:52px;border-radius:13px;padding:9px 11px;font-weight:620;font-size:.94em;border:1px solid var(--edge);color:var(--ink);word-break:keep-all;overflow-wrap:anywhere}
-#lineChoices button[data-line^="L"]{justify-content:center;padding:8px 4px;gap:6px}
-#lineChoices i,.segments button:before{content:"";flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;color:var(--ink);font-style:normal;font-weight:760;font-size:.95em;box-shadow:inset 0 0 0 3px var(--route-color);background:var(--paper)}
-#lineChoices i:empty,.segments button:before{width:16px;height:16px;box-shadow:inset 0 0 0 5px var(--route-color)}
-#lineChoices button[aria-pressed=true]{border-color:var(--route-color);background:color-mix(in srgb,var(--route-color) 12%,var(--paper));box-shadow:inset 0 0 0 1px var(--route-color)}
-#lineChoices button[aria-pressed=true]:after,#bound button[aria-pressed=true]:before{content:"";width:6px;height:10px;flex:none;border:solid var(--action);border-width:0 2px 2px 0;transform:rotate(45deg);margin:-3px 0 0 auto}
-#lineChoices button[data-line][aria-pressed=true]:after{position:absolute;right:6px;top:9px;width:4px;height:7px}
+.app .lineChoices button,#bound button{position:relative;display:flex;align-items:center;gap:8px;text-align:left;min-height:52px;border-radius:13px;padding:9px 11px;font-weight:620;font-size:.94em;border:1px solid var(--edge);color:var(--ink);word-break:keep-all;overflow-wrap:anywhere}
+.app .lineChoices button[data-line^="L"]{justify-content:center;padding:8px 4px;gap:6px}
+.lineChoices i,.segments button:before{content:"";flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;color:var(--ink);font-style:normal;font-weight:760;font-size:.95em;box-shadow:inset 0 0 0 3px var(--route-color);background:var(--paper)}
+.lineChoices i:empty,.segments button:before{width:16px;height:16px;box-shadow:inset 0 0 0 5px var(--route-color)}
+.app .lineChoices button[aria-pressed=true]{border-color:var(--route-color);background:color-mix(in srgb,var(--route-color) 12%,var(--paper));box-shadow:inset 0 0 0 1px var(--route-color)}
+.app .lineChoices button[aria-pressed=true]:after,#bound button[aria-pressed=true]:before{content:"";width:6px;height:10px;flex:none;border:solid var(--action);border-width:0 2px 2px 0;transform:rotate(45deg);margin:-3px 0 0 auto}
+.app .lineChoices button[data-line][aria-pressed=true]:after{position:absolute;right:6px;top:9px;width:4px;height:7px}
 .segments{grid-template-columns:1fr;margin-top:16px}
 #boundField{padding:10px 0}
 #boundField:after{display:none}
@@ -134,15 +140,15 @@ dialog[open]:is(#lineSheet,#searchSheet){display:flex;flex-direction:column;max-
 #settings input:checked{background:var(--solid)}
 #settings input:checked:before{transform:translateX(18px)}
 #settings input:disabled{opacity:.45;cursor:default}
-#results button:active,#lineChoices button:active,button.field:active{background:var(--wash)}
-@media(hover:hover){#results button:hover,#lineChoices button:hover,button.field:hover,#bound button:hover{background:var(--wash)}}
+#results button:active,.app .lineChoices button:active,button.field:active{background:var(--wash)}
+@media(hover:hover){#results button:hover,.app .lineChoices button:hover,button.field:hover,#bound button:hover{background:var(--wash)}}
 @media(max-width:599px){
   dialog{width:100%;max-width:100%;margin:auto auto 0;border-radius:24px 24px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom))}
 }
 @media(max-width:370px){
   dialog{padding-inline:14px}
   .lineGrid.numbered{grid-template-columns:repeat(2,minmax(0,1fr))}
-  #lineChoices button{padding-inline:8px;font-size:.89em}
+  .app .lineChoices button{padding-inline:8px;font-size:.89em}
   #bound{flex-wrap:wrap}
   #bound button{flex-basis:92px}
 }

@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>내리는 문 · 한강 풍경 시안</title>
+<style>
+*{box-sizing:border-box;margin:0}
+@font-face{font-family:Ride;src:url("../fonts/PretendardVariable.woff2")}
+body{background:#f0f4f8;color:#122641;font:16px Ride,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;letter-spacing:-.02em}
+main{max-width:1180px;margin:auto;padding:26px}
+h1{font-size:24px;font-weight:780;margin:0 0 22px}
+h1 span{font-size:14px;font-weight:530;color:#596e85;margin-left:10px}
+.layout{display:grid;grid-template-columns:minmax(300px,430px) 1fr;gap:30px;align-items:start}
+article,aside{background:white;border-radius:24px;overflow:hidden;box-shadow:0 2px 10px #14274909}
+article{container-type:inline-size}
+header{display:flex;justify-content:space-between;padding:5cqw 6cqw 0;font-size:5.4cqw;font-weight:740}
+header svg{width:6cqw}
+p{padding:7cqw 6cqw 1.5cqw;font-size:7.4cqw;line-height:1.34;font-weight:730;letter-spacing:-.04em}
+img{width:100%;display:block}
+#caption{display:flex;align-items:center;gap:8px;padding:20px;font-weight:650;font-size:15px}
+#caption span{margin-left:auto;color:#52637a;font-weight:520}
+aside{padding:24px}
+label{font-size:14px;font-weight:650;display:block;margin-bottom:9px;color:#50657d}
+button,select,a{font:inherit;letter-spacing:inherit;cursor:pointer;color:inherit;border-radius:12px;border:1px solid #dce4ed;background:white;padding:10px;min-height:44px;font-weight:600;font-size:15px}
+button:hover,select:hover,a:hover{border-color:#6686a6}
+button[aria-pressed=true]{color:#fff;background:#173454;border-color:#173454}
+.controls{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:18px}
+#weather{grid-template-columns:repeat(6,1fr)}
+#actions{display:flex;gap:10px;align-items:center}
+select{flex:1;min-width:0}#actions{flex-wrap:wrap}#actions select{min-width:120px}#actions a,#png{font-size:14px;padding:10px}
+#png{background:#173454;color:white;border:0}a{background:#087b50;color:white;text-decoration:none;display:flex;align-items:center;padding-inline:18px}
+i{display:inline-block;height:15px;width:15px;border-radius:50%;background:var(--dot);flex:none}
+#sheet{margin-top:24px;padding:22px;background:#fff;border-radius:20px}
+h2{font-size:21px;margin-bottom:16px}
+h2 small{font-size:14px;font-weight:520;color:#607389;margin-left:10px}
+#grid{display:grid;grid-template-columns:56px repeat(4,1fr);gap:10px;align-items:center;text-align:center}
+#grid strong{font-size:15px}
+#grid button,#trains button{padding:0;overflow:hidden;border:0;border-radius:10px;min-height:0}
+#grid button:hover,#trains button:hover{outline:3px solid #7ab5e2}
+#trains{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+#lines{padding:22px;margin-top:24px;background:white;border-radius:20px}
+#trains span{display:flex;align-items:center;gap:7px;padding:6px 0;font-size:15px}
+#trains img{border-radius:10px}
+#trains button{text-align:left}
+#picks{display:grid;grid-template-columns:1fr 1fr;gap:18px;width:838px;padding:20px}
+#picks b{display:block;margin-bottom:8px}
+#picks img{border-radius:16px}
+#picks[hidden]{display:none}
+@media(max-width:920px){.layout{grid-template-columns:1fr}#weather{grid-template-columns:repeat(3,1fr)}article{max-width:435px;margin:auto;width:100%}aside{padding:16px}main{padding:14px}.layout{gap:14px}h1{font-size:20px;margin:8px 0 14px}h1 span{display:block;margin:4px 0 0}#grid{grid-template-columns:38px repeat(4,1fr);gap:5px}#grid strong{font-size:12px}#grid button{border-radius:4px}#sheet,#lines{padding:12px}#trains{grid-template-columns:1fr 1fr}h2{font-size:17px}h2 small{display:block;margin:5px 0 0}#caption{font-size:13px;padding:14px}.controls button{padding:6px}}
+</style>
+<main><h1>내리는 문 <span>한강 풍경 시안 · 96가지 배경 × 24개 노선</span></h1>
+<div class="layout"><article><div id="sky"><header><b>내리는 문<span id="brand">.</span></b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 7h5m4 0h9M3 17h10m4 0h4"/><circle cx="10" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg></header><p>이번 역은<br>어느 쪽 문이 열릴까요?</p><img id="hero" alt="한강 철교 위 열차"></div><div id="caption" aria-live="polite"></div></article>
+<aside>
+<label>시간대</label><div class="controls" id="time"></div>
+<label>계절</label><div class="controls" id="season"></div>
+<label>날씨</label><div class="controls" id="weather"></div>
+<label for="route">열차 노선</label><div id="actions"><select id="route"></select><button id="png">PNG 저장</button><a id="save">SVG 저장</a></div>
+</aside></div>
+<section id="sheet"><h2 id="title"></h2><div id="grid"></div></section>
+<section id="lines"><h2 id="subtitle"></h2><div id="trains"></div></section></main>
+<div id="picks" hidden></div>
+<script src="../landscape.js"></script><script>
+const times=['아침','점심','저녁','밤'], seasons=['봄','여름','가을','겨울'], weathers=['맑음','구름','비','눈','안개','비 갠 뒤'];
+const lines=[["L1","1호선","#0052A4"],["L2","2호선","#00A84D"],["L3","3호선","#EF7C1C"],["L4","4호선","#00A5DE"],["L5","5호선","#996CAC"],["L6","6호선","#CD7C2F"],["L7","7호선","#747F00"],["L8","8호선","#E6186C"],["L9","9호선","#BDB092"],["ICN1","인천 1호선","#7CA8D5"],["ICN2","인천 2호선","#ED8B00"],["GYEONGUI","경의·중앙선","#77C4A3"],["SUIN","수인·분당선","#FABE00"],["GYEONGCHUN","경춘선","#0C8E72"],["GYEONGGANG","경강선","#003DA5"],["SEOHAE","서해선","#8FC31F"],["AREX","공항철도","#0090D2"],["SHINBUNDANG","신분당선","#D4003B"],["UI","우이신설선","#B7C450"],["SILLIM","신림선","#6789CA"],["GIMPO","김포골드라인","#A17800"],["EVER","용인 에버라인","#6FB245"],["U_LINE","의정부경전철","#FDA600"],["GTXA","GTX-A","#9A6292"]];
+const landscape=(s,t,w,l)=>drawLandscape(s,t,w,lines[l][2],null);
+const el=id=>document.getElementById(id);
+const img=svg=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+const dot=l=>'<i style="--dot:'+lines[l][2]+'"></i>';
+let s=0,t=0,w=0,l=1;
+function show(){
+ const art=landscape(s,t,w,l),src=img(art.svg);
+ el('hero').src=src;
+ el('save').href=src;el('save').download=[seasons[s],times[t],weathers[w],lines[l][1]].join('-')+'.svg';
+ el('sky').style.background=art.sky;el('sky').style.color=t===3?'#f6f9ff':'#102342';
+ el('brand').style.color=lines[l][2];
+ el('caption').innerHTML=dot(l)+lines[l][1]+'<span>'+[seasons[s],times[t],weathers[w]].join(' · ')+'</span>';
+ el('route').value=l;
+ ['time','season','weather'].forEach((id,i)=>Array.from(el(id).children).forEach((b,k)=>b.setAttribute('aria-pressed',k===[t,s,w][i])));
+}
+function card(label,s,t,w,l,fn){
+ const b=document.createElement('button');
+ b.innerHTML='<img alt="'+label+'" src="'+img(landscape(s,t,w,l).svg)+'">';
+ b.onclick=()=>{fn();window.scrollTo(0,0)};
+ return b;
+}
+function sheet(){
+ el('title').innerHTML=seasons[s]+' · '+lines[l][1]+'<small>시간대와 날씨를 골라 크게 보기</small>';
+ const grid=el('grid');grid.innerHTML='<div></div>'+times.map(n=>'<strong>'+n+'</strong>').join('');
+ weathers.forEach((v,j)=>{
+   const label=document.createElement('strong');label.textContent=v;grid.append(label);
+   times.forEach((n,i)=>grid.append(card(n+' '+v,s,i,j,l,()=>{t=i;w=j;show();trains()})));
+ });
+}
+function trains(){
+ el('subtitle').innerHTML='노선별 열차 색상<small>'+[seasons[s],times[t],weathers[w]].join(' · ')+'</small>';
+ el('trains').replaceChildren();
+ lines.forEach((line,k)=>{
+   const b=card(line[1],s,t,w,k,()=>{l=k;show();sheet()});
+   b.insertAdjacentHTML('afterbegin','<span>'+dot(k)+line[1]+'</span>');el('trains').append(b);
+ });
+}
+function loadView(a,b,c,d){
+ const rebuild=s!==a||l!==d;s=a;t=b;w=c;l=d;show();if(rebuild)sheet();trains();
+}
+lines.forEach((line,i)=>el('route').add(new Option(line[1],i)));
+el('route').onchange=e=>loadView(s,t,w,+e.target.value);
+[times,seasons,weathers].forEach((labels,i)=>labels.forEach((label,k)=>{
+ const b=document.createElement('button');b.textContent=label;b.onclick=()=>loadView(i===1?k:s,i===0?k:t,i===2?k:w,l);el(['time','season','weather'][i]).append(b);
+}));
+show();sheet();trains();
+async function png(source){
+ const image=new Image();image.src=source;await image.decode();
+ const canvas=document.createElement("canvas");canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;
+ canvas.getContext("2d").drawImage(image,0,0);
+ return canvas.toDataURL("image/png");
+}
+el('png').onclick=async()=>{
+ const a=document.createElement('a');
+ a.download=el('save').download.replace('.svg','.png');
+ a.href=await png(el('hero').src);a.click();
+};
+</script></html>
