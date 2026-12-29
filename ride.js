@@ -75,6 +75,7 @@
         row.className="recent";
         go.textContent=stationLabel(item.name);
         const sub=document.createElement("small");
+        sub.style.setProperty("--route-color",LINE_CATALOG[route.id].color);
         sub.textContent=route.title+" · "+(item.manual?(item.direction||"직접 조회"):"자동 안내");
         go.append(sub);
         go.onclick=()=>{
@@ -109,6 +110,12 @@
   $("autoMode").onclick=()=>modeChoice(false);
   function updateForm(){
     $("routePick").value=routeKey();
+    $("routeName").textContent=activeLine().name;
+    if(activeLine().routes.length>1){
+      const segment=document.createElement("small");
+      segment.textContent=activeRoute.name;
+      $("routeName").append(segment);
+    }
     const chosen=exact()>=0;
     $("chosen").textContent=chosen?destName:manual?"역 검색":"모든 역 안내";
     $("chosen").classList.toggle("empty",!chosen);
@@ -128,7 +135,7 @@
     }else if(!manual&&!activeLine().apiSupported){
       $("explain").textContent="GPS로 위치를 확인해요. 지하에서 신호가 약하면 위치가 부정확할 수 있어요.";
     }
-    $("begin").textContent=manual?"문 방향 조회":"실시간 안내 시작";
+    $("beginText").textContent=manual?"문 방향 조회":"실시간 안내 시작";
     $("begin").disabled=manual&&!chosen;
   }
   $("bound").onchange=updateForm;
