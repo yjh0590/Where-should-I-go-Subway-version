@@ -92,7 +92,7 @@ dialog::backdrop{background:#0a204766}
 #pointer .bearing-label.north{color:var(--muted)}
 #aim,#compassNotice{font-size:.92em;font-weight:550;line-height:1.45;margin:8px 12px;color:var(--muted)}
 #compassNotice{margin-top:18px}
-#retryCompass{display:block;margin:4px auto 0;min-height:44px;color:var(--action);font-weight:650}
+#ride #retryCompass{display:block;margin:8px auto 0;min-height:44px;padding:8px 20px;border-radius:12px;background:#1959df;color:white;font-weight:650}
 #board.progress:has(#pointer:not([hidden])){padding:20px 0}
 #board.progress:has(#pointer:not([hidden])) #stops{margin-block:16px}
 #pointer .hero-arrow-wrap{opacity:1}

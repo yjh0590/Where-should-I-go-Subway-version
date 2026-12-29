@@ -1,6 +1,6 @@
 // The tracking engine owns the live position. A lookup never changes it.
 (() => {
-  let manual=false, lookup=false;
+  let manual=false, lookup=false, lookupCompass=false;
   const read=(key,fallback)=>{
     try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}
   };
@@ -22,7 +22,10 @@
   const boundText=d=>loop()?"응암순환":activeRoute?.circular?(d==="down"?"내선순환":"외선순환"):
     (d==="down"?STATIONS.at(-1):STATIONS[0]).name+" 방면";
   $("pointer").prepend($("heroCompass"));
-  $("retryCompass").onclick=()=>{if(autoTracking) startCompass()};
+  $("retryCompass").onclick=()=>{
+    if(lookup) lookupCompass=true;
+    if(lookup||autoTracking) startCompass();
+  };
   $("journey").append($("reportBar"));
   $("logs").append($("reportFold"));
   $("credits").append(document.querySelector("footer"));
@@ -168,7 +171,15 @@
     const ref=progress?dest:target;
     const name=STATIONS[ref]?.name||"";
     const info=doorInfo(name,false,d);
-    const pointing=!lookup&&!waiting&&!!info.side&&canPointDoor();
+    // 직접 조회는 GPS를 시작하지 않고 선택한 역에 진입하는 구간의 방위를 쓴다.
+    if(lookup){
+      const prev=neighborIdx(ref,d==="down"?"up":"down");
+      doorBearing=lookupCompass&&info.side&&ref>=0&&prev!==ref
+        ? normalizeAngle(bearingBetween(STATIONS[prev],STATIONS[ref])+(info.side==="left"?-90:90))
+        : null;
+    }
+    const pointing=!waiting&&!!info.side&&canPointDoor();
+    if(lookup&&pointing) updateArrow(lastHeading);
     const back=d==="down"?"up":"down";
     const near=b=>neighborIdx(ref,b)===ref?"":short(STATIONS[neighborIdx(ref,b)].name);
     $("tripLine").textContent=activeLine().name+(waiting?"":" · "+boundText(d));
@@ -194,10 +205,12 @@
       }));
     }
     $("pointer").hidden=!pointing;
-    $("compassNotice").hidden=lookup||!autoTracking||pointing||(!waiting&&!info.side);
-    $("compassMessage").textContent=sensorReliable?"나침반 연결됨":
+    const fixed=lookup&&!lookupCompass;
+    $("compassNotice").hidden=(!lookup&&!autoTracking)||pointing||(!waiting&&!info.side);
+    $("compassMessage").textContent=fixed?"좌석 그림은 열차 기준으로 고정돼요.":sensorReliable?"나침반 연결됨":
       sensorReason==="방향 확인 중"?"나침반 연결 중":$("tiltStatus").textContent;
-    $("retryCompass").hidden=sensorReliable||!["방향 신호 없음","방향 신호 끊김","방향 센서 없음","나침반 없음"].includes(sensorReason);
+    $("retryCompass").textContent=fixed?"회전 화살표 켜기":"나침반 다시 켜기";
+    $("retryCompass").hidden=!fixed&&(sensorReliable||sensorReason==="방향 확인 중");
     $("diagram").hidden=pointing||progress||waiting||!info.side;
     $("diagram").className=info.side||"";
     $("answer").textContent=waiting?"":(progress?"내릴 역 · ":"")+(info.side?sideWordOf(info.side)+" 문":"문 정보 없음");
@@ -206,7 +219,7 @@
     $("note").textContent=waiting?"지하에서는 위치 확인이 늦어질 수 있어요.":progress?
       (moving?"다음 역 ":"현재 역 ")+stationLabel(STATIONS[target].name)+"\n"+(pointing?"현재 구간 기준으로 추정한 방향이에요.":caution):
       (dest>=0&&remaining<0?"목적지와 방면이 달라요.\n":"")+
-      (pointing?"화살표는 휴대폰 기준 추정 방향이에요.\n좌우는 열차 진행 방향 기준이에요.":caution);
+      (pointing?(lookup?"선택한 역에 진입할 때의 추정 방향이에요.\n현재 위치는 추적하지 않아요.":"화살표는 휴대폰 기준 추정 방향이에요.\n좌우는 열차 진행 방향 기준이에요."):caution);
     $("changeBound").hidden=lookup?$("bound").options.length<2:waiting||loop();
     $("changeBound").textContent=boundText(back)+(lookup?" 보기":"으로 변경");
     $("fallback").hidden=lookup;
@@ -225,6 +238,8 @@
     render();window.scrollTo(0,0);
   }
   function finish(){
+    if(lookupCompass) stopCompass();
+    lookupCompass=false;
     lookup=false;
     stopAll();state="IDLE";lastFix=null;
     setSource("","대기 중");computeDoor();
