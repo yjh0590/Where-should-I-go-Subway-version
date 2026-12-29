@@ -31,7 +31,6 @@
       const title=line.name+(line.routes?.length>1?" · "+route.name:"");
       const key=id+"/"+index;
       routes.push({key,id,index,title,stations:route?.stations||line.stations});
-      $("routePick").add(new Option(title,key));
     });
   }
   const routeKey=()=>activeLineId+"/"+Math.max(0,activeLine().routes?.indexOf(activeRoute)??0);
@@ -51,18 +50,20 @@
   document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>b.closest("dialog").close());
   $("prefs").onclick=()=>$("settings").showModal();
   const systemDark=matchMedia("(prefers-color-scheme: dark)");
-  const appearance=$("appearance");
+  const modes=$("appearance").querySelectorAll("button");
   const legacyNight=read("setting:night",null);
   const preference=read("setting:appearance",legacyNight===true?"dark":legacyNight===false?"light":"system");
-  appearance.value=["light","dark"].includes(preference)?preference:"system";
+  let appearance=["light","dark"].includes(preference)?preference:"system";
   function applyAppearance(){
-    const dark=appearance.value==="system"?systemDark.matches:appearance.value==="dark";
+    const dark=appearance==="system"?systemDark.matches:appearance==="dark";
+    for(const mode of modes) mode.setAttribute("aria-pressed",mode.value===appearance);
     document.body.classList.toggle("night",dark);
     document.documentElement.style.colorScheme=dark?"dark":"light";
     document.querySelector('meta[name="theme-color"]').content=dark?"#111d31":"#ffffff";
   }
-  appearance.onchange=()=>{
-    save("setting:appearance",appearance.value);
+  for(const mode of modes) mode.onclick=()=>{
+    appearance=mode.value;
+    save("setting:appearance",appearance);
     applyAppearance();
   };
   systemDark.addEventListener("change",applyAppearance);
@@ -87,7 +88,7 @@
   const same=(a,b)=>a.key===b.key&&a.name===b.name&&a.manual===b.manual;
   function remember(){
     if(exact()<0) return;
-    const item={key:routeKey(),name:destName,manual,bound:manual?$("bound").value:""};
+    const item={key:routeKey(),name:destName,manual,bound:manual?bound:""};
     item.direction=manual?boundText(item.bound):"";
     item.star=saved.some(s=>same(item,s)&&s.star);
     saved=[item,...saved.filter(s=>!same(item,s))];
@@ -120,7 +121,7 @@
           changeRoute(route);
           setDestination(item.name);
           modeChoice(item.manual);
-          if(item.manual) $("bound").value=item.bound;
+          if(item.manual&&directions.includes(item.bound)) bound=item.bound;
           if(exact()>=0) begin();
         };
         fav.className="star";fav.textContent=star?"★":"☆";
@@ -136,7 +137,7 @@
     if(exact()<0) destName="";
     updateForm();
   }
-  $("routePick").onchange=e=>changeRoute(routes.find(r=>r.key===e.target.value));
+  let bound="down", directions=[];
   function modeChoice(value){
     manual=value;
     $("autoMode").setAttribute("aria-pressed",!manual);
@@ -147,7 +148,6 @@
   $("manualMode").onclick=()=>modeChoice(true);
   $("autoMode").onclick=()=>modeChoice(false);
   function updateForm(){
-    $("routePick").value=routeKey();
     $("routeName").textContent=activeLine().name;
     if(activeLine().routes.length>1){
       const segment=document.createElement("small");
@@ -157,16 +157,26 @@
     const chosen=exact()>=0;
     $("chosen").textContent=chosen?destName:manual?"역 검색":"모든 역 안내";
     $("chosen").classList.toggle("empty",!chosen);
-    const old=$("bound").value;
-    $("bound").replaceChildren();
+    directions=[];
     for(const d of ["down","up"]){
       if(loop()&&d==="up") continue;
       if(chosen&&!activeRoute?.circular&&exact()===(d==="down"?0:STATIONS.length-1)) continue;
-      $("bound").add(new Option(boundText(d),d));
+      directions.push(d);
     }
-    if([...$("bound").options].some(o=>o.value===old)) $("bound").value=old;
+    if(!directions.includes(bound)) bound=directions[0];
+    $("bound").replaceChildren(...directions.map(d=>{
+      const button=document.createElement("button");
+      button.textContent=boundText(d);
+      button.setAttribute("aria-pressed",d===bound);
+      button.onclick=()=>{
+        bound=d;
+        updateForm();
+        $("bound").querySelector('[aria-pressed="true"]').focus({preventScroll:true});
+      };
+      return button;
+    }));
     $("explain").textContent=manual?"위치 권한 없이 내릴 역의 문 방향을 확인해요.":chosen?"휴대폰을 돌리면 화살표가 내릴 역의 문 쪽을 가리켜요.":"위치와 나침반을 이용해 매 역마다 문 방향을 화살표로 안내해요.";
-    if(chosen&&!doorInfo(destName,false,$("bound").value).side){
+    if(chosen&&!doorInfo(destName,false,bound).side){
       $("explain").textContent=manual?"이 방면은 문 정보가 없어 앞뒤 역만 표시해요.":"이 역은 문 정보가 없어 남은 정거장만 안내해요.";
     }else if(!chosen&&!Object.keys(DOOR_DIRECTIONS).length){
       $("explain").textContent="이 구간은 문 정보가 부족해요. 내릴 역을 고르면 남은 정거장을 안내해요.";
@@ -176,10 +186,95 @@
     $("beginText").textContent=manual?"문 방향 조회":"실시간 안내 시작";
     $("begin").disabled=manual&&!chosen;
   }
-  $("bound").onchange=updateForm;
   const aliases={"자양":"뚝섬유원지","뚝섬유원지":"자양","평택지제":"지제","한국항공대":"화전","시우":"원곡","운정중앙":"운정중앙역"};
   const normalizeQuery=s=>s.toLowerCase().replace(/[·.\s]/g,"");
   const initials=s=>Array.from(s,c=>"ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ"[Math.floor((c.charCodeAt(0)-44032)/588)]||c).join("");
+  const lineSheet=$("lineSheet"),choices=$("lineChoices"),lineQuery=$("lineQuery");
+  const groups={numbered:"수도권 1~9호선",incheon:"인천 도시철도",other:"광역철도·경전철"};
+  const lineGroup=id=>/^L\d$/.test(id)?"numbered":id.startsWith("ICN")?"incheon":"other";
+  function choice(label,color,selected){
+    const button=document.createElement("button");
+    button.textContent=label;
+    button.style.setProperty("--route-color",color);
+    button.setAttribute("aria-pressed",selected);
+    return button;
+  }
+  function pickRoute(route){
+    changeRoute(route);
+    lineSheet.close();
+  }
+  function showSegments(id){
+    const line=LINE_CATALOG[id];
+    const scroll=choices.scrollTop;
+    lineQuery.hidden=true;
+    $("lineBack").hidden=false;
+    $("lineTitle").textContent=line.name+" 구간 선택";
+    const list=document.createElement("div");
+    list.className="segments";
+    for(const route of routes.filter(r=>r.id===id)){
+      const path=line.routes[route.index];
+      const button=choice(path.name,line.color,route.key===routeKey());
+      button.dataset.route=route.key;
+      button.onclick=()=>pickRoute(route);
+      list.append(button);
+    }
+    choices.replaceChildren(list);
+    choices.scrollTop=0;
+    $("lineTitle").focus();
+    $("lineBack").onclick=()=>{
+      showLines();
+      choices.scrollTop=scroll;
+      choices.querySelector('[data-line="'+id+'"]').focus({preventScroll:true});
+    };
+  }
+  function showLines(){
+    $("lineTitle").textContent="노선 선택";
+    $("lineBack").hidden=true;
+    lineQuery.hidden=false;
+    const q=normalizeQuery(lineQuery.value).replaceAll("-","");
+    choices.replaceChildren();
+    for(const [group,title] of Object.entries(groups)){
+      const grid=document.createElement("div");
+      grid.className="lineGrid "+group;
+      for(const [id,line] of Object.entries(LINE_CATALOG)){
+        if(!line.supported||lineGroup(id)!==group) continue;
+        const name=normalizeQuery(line.name).replaceAll("-","");
+        if(q&&![name,initials(name),normalizeQuery(line.badge),id==="GTXA"?"지티엑스":""].some(n=>n.includes(q))) continue;
+        const button=choice(line.name,line.color,id===activeLineId);
+        button.dataset.line=id;
+        const mark=document.createElement("i");
+        mark.setAttribute("aria-hidden","true");
+        if(group==="numbered") mark.textContent=line.badge;
+        button.prepend(mark);
+        button.onclick=()=>{
+          if(line.routes.length>1) showSegments(id);
+          else pickRoute(routes.find(r=>r.id===id));
+        };
+        grid.append(button);
+      }
+      if(!grid.childElementCount) continue;
+      const heading=document.createElement("h3");
+      heading.textContent=title;
+      choices.append(heading,grid);
+    }
+    if(!choices.childElementCount) choices.textContent="일치하는 노선이 없어요.";
+    choices.scrollTop=0;
+  }
+  $("routePick").onclick=()=>{
+    lineQuery.value="";
+    showLines();
+    lineSheet.showModal();
+    $("lineTitle").focus({preventScroll:true});
+    choices.querySelector('[aria-pressed="true"]')?.scrollIntoView({block:"nearest"});
+  };
+  lineQuery.oninput=showLines;
+  for(const sheet of [lineSheet,$("searchSheet"),$("settings")]){
+    sheet.onclick=event=>{
+      if(event.target!==sheet) return;
+      const box=sheet.getBoundingClientRect();
+      if(event.clientX<box.left||event.clientX>box.right||event.clientY<box.top||event.clientY>box.bottom) sheet.close();
+    };
+  }
   function search(){
     const q=normalizeQuery($("query").value);
     const list=$("results");
@@ -237,7 +332,7 @@
     }
     const waiting=!lookup&&state==="IDLE";
     const moving=state==="MOVING"||state==="ESTIMATING";
-    const d=lookup?$("bound").value:dir;
+    const d=lookup?bound:dir;
     const target=lookup?exact():moving?nextIdx:curIdx;
     const dest=lookup?-1:activeDest();
     const remaining=dest<0?-1:stepsAhead(curIdx,dest,d);
@@ -294,7 +389,7 @@
       (moving?"다음 역 ":"현재 역 ")+stationLabel(STATIONS[target].name)+"\n"+(pointing?"현재 구간 기준으로 추정한 방향이에요.":caution):
       (dest>=0&&remaining<0?"목적지와 방면이 달라요.\n":"")+
       (pointing?(lookup?"선택한 역에 진입할 때의 추정 방향이에요.\n현재 위치는 추적하지 않아요.":"화살표는 휴대폰 기준 추정 방향이에요.\n좌우는 열차 진행 방향 기준이에요."):caution);
-    $("changeBound").hidden=lookup?$("bound").options.length<2:waiting||loop();
+    $("changeBound").hidden=lookup?directions.length<2:waiting||loop();
     $("changeBound").textContent=boundText(back)+(lookup?" 보기":"으로 변경");
     $("fallback").hidden=lookup;
     $("journey").classList.toggle("live",!lookup);
@@ -327,10 +422,10 @@
       setDir(dir==="down"?"up":"down",true);
       return;
     }
-    $("bound").value=$("bound").value==="down"?"up":"down";
+    bound=bound==="down"?"up":"down";
     remember();render();
   };
-  $("fallback").onclick=()=>{finish();modeChoice(true);if(exact()<0)openSearch();else {if([...$("bound").options].some(o=>o.value===dir)) $("bound").value=dir;begin()}};
+  $("fallback").onclick=()=>{finish();modeChoice(true);if(exact()<0)openSearch();else {if(directions.includes(dir)) bound=dir;begin()}};
   window.refreshRide=render;
   new MutationObserver(()=>{$("signal").textContent=lookup?"직접 조회":$("heroSource").textContent}).observe($("heroSource"),{childList:true});
   historyList();render();

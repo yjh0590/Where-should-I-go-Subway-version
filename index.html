@@ -412,12 +412,11 @@
         <button id="manualMode" aria-pressed="false"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>직접 조회</button>
       </div>
       <div class="fields">
-        <label class="field routeField"><span>노선</span><i id="lineDot" aria-hidden="true"></i>
-          <strong aria-hidden="true" id="routeName"></strong>
-          <select aria-label="노선 및 운행 구간" id="routePick"></select>
-        </label>
-        <button class="field" id="stationPick"><span>내릴 역</span><strong id="chosen"></strong></button>
-        <label class="field" id="boundField" hidden><span>방면</span><select id="bound" aria-label="열차 방면"></select></label>
+        <button class="field" id="routePick" aria-haspopup="dialog" aria-controls="lineSheet">
+          <span>노선</span><i id="lineDot" aria-hidden="true"></i><strong id="routeName"></strong>
+        </button>
+        <button class="field" id="stationPick" aria-haspopup="dialog" aria-controls="searchSheet"><span>내릴 역</span><strong id="chosen"></strong></button>
+        <div class="field" id="boundField" hidden><span>방면</span><div id="bound" role="group" aria-label="열차 방면"></div></div>
       </div>
       <p id="explain" role="status"></p>
       <button id="begin" class="primary"><span id="beginText">안내 시작</span><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></button>
@@ -466,23 +465,29 @@
       <button id="fallback" class="secondary">위치 없이 직접 조회</button>
     </section>
   </main>
-  <dialog id="searchSheet"><div class="sheetTop"><h2>내릴 역</h2><button aria-label="검색 닫기" data-close>×</button></div>
+  <dialog id="lineSheet" aria-labelledby="lineTitle">
+    <div class="sheetTop">
+      <button id="lineBack" aria-label="노선 목록으로" hidden>‹</button>
+      <h2 id="lineTitle" tabindex="-1">노선 선택</h2>
+      <button aria-label="노선 선택 닫기" data-close>×</button>
+    </div>
+    <input id="lineQuery" type="search" autocomplete="off" aria-label="노선 검색" placeholder="노선명 또는 초성 검색">
+    <div id="lineChoices"></div>
+  </dialog>
+  <dialog id="searchSheet" aria-labelledby="stationHeading"><div class="sheetTop"><h2 id="stationHeading">내릴 역</h2><button aria-label="검색 닫기" data-close>×</button></div>
     <p id="searchLine"></p>
     <input id="query" type="search" autocomplete="off" aria-label="역 검색" placeholder="수도권 전체 역 이름 또는 초성 검색">
     <div id="results"></div>
   </dialog>
-  <dialog id="settings"><div class="sheetTop"><h2>설정</h2><button aria-label="설정 닫기" data-close>×</button></div>
+  <dialog id="settings" aria-label="설정"><div class="sheetTop"><h2>설정</h2><button aria-label="설정 닫기" data-close>×</button></div>
     <label>도착 전 진동<input type="checkbox" id="buzz"></label>
     <p id="buzzInfo"></p>
     <label>안내 중 화면 켜두기<input type="checkbox" id="awake"></label>
     <label>큰 글씨<input type="checkbox" id="large"></label>
-    <label>화면 모드
-      <select id="appearance">
-        <option value="system">기기 설정 따르기</option>
-        <option value="light">라이트</option>
-        <option value="dark">다크</option>
-      </select>
-    </label>
+    <p id="modeHeading">화면 모드</p>
+    <div id="appearance" class="tabs" role="group" aria-labelledby="modeHeading">
+      <button value="system">기기 설정</button><button value="light">라이트</button><button value="dark">다크</button>
+    </div>
     <button id="forget" class="secondary">최근 이용 기록 지우기</button>
     <div id="logs"></div>
     <div id="credits"></div>
