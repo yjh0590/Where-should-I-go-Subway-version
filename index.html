@@ -464,7 +464,8 @@
     </section>
   </main>
   <dialog id="searchSheet"><div class="sheetTop"><h2>내릴 역</h2><button aria-label="검색 닫기" data-close>×</button></div>
-    <input id="query" type="search" autocomplete="off" aria-label="역 검색" placeholder="역 이름 또는 초성 검색">
+    <p id="searchLine"></p>
+    <input id="query" type="search" autocomplete="off" aria-label="역 검색" placeholder="수도권 전체 역 이름 또는 초성 검색">
     <div id="results"></div>
   </dialog>
   <dialog id="settings"><div class="sheetTop"><h2>설정</h2><button aria-label="설정 닫기" data-close>×</button></div>
@@ -707,11 +708,14 @@
   <footer>
     ※ 문 방향은 대부분 승강장 구조로 추정한 값이에요. 화살표도 추정이니 실제 문을 꼭 확인하세요.<br>
     출처: <a href="https://data.seoul.go.kr/dataList/OA-21232/S/1/datasetView.do" target="_blank" rel="noopener">서울시 역사마스터 정보</a> · <a href="https://data.seoul.go.kr/dataList/OA-13305/S/1/datasetView.do" target="_blank" rel="noopener">서울교통공사 역사심도정보</a> (공공누리 제1유형) · <a href="https://data.kric.go.kr/" target="_blank" rel="noopener">국가철도공단 철도데이터포털</a>
+    · <a href="https://ko.wikipedia.org/wiki/수도권_전철" target="_blank" rel="noopener">한국어 위키백과 역별 승강장 정보</a>
   </footer>
 </div>
 
 <script src="config.js"></script>
 <script src="data/stations-seoul.js"></script>
+<script src="data/metro.js"></script>
+<script src="data/metro-platforms.js"></script>
 <script src="data/platform-types-seoul.js"></script>
 <script src="data/door-overrides.js"></script>
 <script>
@@ -821,6 +825,39 @@ if (SEOUL_SUBWAY_DATA?.routes && SEOUL_SUBWAY_DATA?.stations){
     });
   }
 }
+// Match subwayId from the Seoul arrival feed, independent of the station master IDs.
+const METRO_API_IDS={
+  GYEONGUI:"1063",SUIN:"1075",GYEONGCHUN:"1067",GYEONGGANG:"1081",
+  SEOHAE:"1093",AREX:"1065",SHINBUNDANG:"1077",UI:"1092",SILLIM:"1094",GTXA:"1032"
+};
+function installMetroRoutes({points,lines}){
+  for(const [id,paths] of Object.entries(lines)){
+    const line=LINE_CATALOG[id];
+    const base=line.stations;
+    const routes=Object.entries(paths).map(([name,ids],i)=>({
+      id:id+"-"+i,name,
+      stations:ids.flatMap(key=>{
+        if(key==="base") return base;
+        const [station,lat,lng]=points[key];
+        return {id:String(key),name:station,lat,lng};
+      })
+    }));
+    const apiSubwayId=METRO_API_IDS[id]||line.apiSubwayId;
+    Object.assign(line,{supported:true,apiSubwayId,apiSupported:!!apiSubwayId,
+      routes,stations:routes[0].stations,doors:{...line.doors}});
+  }
+  for(const [id,types] of Object.entries(window.METRO_PLATFORMS||{})){
+    const line=LINE_CATALOG[id];
+    for(const [type,names] of Object.entries(types)){
+      const [traffic,platform]=type.split("-");
+      const side=(traffic==="left")===(platform==="side")?"left":"right";
+      for(const name of names){
+        if(!line.doors[name]) line.doors[name]={down:side,up:side,derived:true};
+      }
+    }
+  }
+}
+if(window.METRO_EXTENSIONS) installMetroRoutes(window.METRO_EXTENSIONS);
 let activeLineId="ICN1";
 let STATIONS=INCHEON_LINE_1_STATIONS;
 let DOOR_DIRECTIONS=INCHEON_LINE_1_DOORS;
@@ -857,6 +894,7 @@ const API_FULL_NAME_STATIONS=new Set(["신정(은행정)","오목교(목동운�
 const API_NAME_ALIASES={"공릉(서울과학기술대)":"공릉(서울산업대입구)","남한산성입구(성남법원.검찰청)":"남한산성입구(성남법원,검찰청)","응암":"응암순환(상선)","이수":"총신대입구(이수)","상도":"상도(중앙대앞)"};
 // 올림픽공원은 5호선만 괄호 이름, 9호선은 괄호 없는 이름으로 찾습니다.
 const apiStationName=name=>API_NAME_ALIASES[name]||(API_FULL_NAME_STATIONS.has(name)&&!(name==="올림픽공원(한국체대)"&&activeLine().apiSubwayId==="1009")?name:plainStationName(name));
+Object.assign(API_NAME_ALIASES,{"4.19민주묘지":"4.19민주묘지","뚝섬유원지":"자양"});
 const stationLabel=name=>String(name||"").endsWith("역")?String(name):String(name||"")+"역";
 function findStationIndexByName(name){
   const wanted=plainStationName(name);
@@ -959,8 +997,13 @@ function clearReports(){
 
 /* ═══ 내릴 역: 그 역의 문만 안내하고 바로 전에만 진동합니다 ═══ */
 let destName="", destDone=false, dirManual=false;
+const destinationKey=()=>"dest:"+activeLineId+":"+activeRoute.id;
 function loadDestination(){
-  try{ destName=localStorage.getItem("dest:"+activeLineId)||""; }catch(_){ destName=""; }
+  destName="";
+  try{
+    const saved=localStorage.getItem(destinationKey())??localStorage.getItem("dest:"+activeLineId);
+    if(saved) destName=STATIONS.find(s=>plainStationName(s.name)===plainStationName(saved))?.name||"";
+  }catch{}
 }
 function populateDestSelect(){
   const sel=$("destSelect");
@@ -995,7 +1038,7 @@ function inferDirFromDestination(){
 function setDestination(name){
   destName=name||""; destDone=false; approachingKey="";
   $("destSelect").value=destName;
-  try{ localStorage.setItem("dest:"+activeLineId,destName); }catch(_){}
+  try{ localStorage.setItem(destinationKey(),destName); }catch(_){}
   inferDirFromDestination();
   computeDoor();
 }
@@ -1605,6 +1648,10 @@ function routeMatchForArrival(row,stationName){
     const viaName=String(row.trainLineNm||"").match(/-\s*(.+?)방면/)?.[1]?.trim();
     const viaIdx=route.stations.findIndex(s=>plainStationName(s.name)===plainStationName(viaName));
     if (queryIdx<0) continue;
+    // A common approach station does not prove that a train takes the selected branch.
+    if(destinationIdx<0 && row.bstatnNm && activeLine().routes.some(other=>
+      other!==route && other.stations.some(s=>plainStationName(s.name)===plainStationName(row.bstatnNm)))) continue;
+    if(viaIdx>=0 && viaIdx!==queryIdx && !route.circular && Math.abs(viaIdx-queryIdx)>1) continue;
     if (route.circular){
       const apiDirection=String(row.updnLine||"");
       const apiDir=apiDirection.includes("내선")?"down":(apiDirection.includes("외선")?"up":null);
@@ -1716,7 +1763,7 @@ function m2_togglePoll(){
   const btn=$("m2_pollBtn");
   if (m2_pollTimer){ stopAll(); $("m2_status").textContent="폴링을 멈췄어요."; return; }
   stopAll();
-  if (!activeLine().apiSupported){ $("m2_status").textContent="서울 1~9호선을 선택해주세요."; return; }
+  if (!activeLine().apiSupported){ $("m2_status").textContent="이 노선은 실시간 열차 정보가 없어요."; return; }
   btn.textContent="⏹ 폴링 중지"; btn.classList.add("stop");
   resetApiTracking();
   $("m2_status").textContent="서울시 실시간 도착정보 연결 중";

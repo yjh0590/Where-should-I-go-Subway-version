@@ -11,7 +11,7 @@
     (line.routes||[null]).forEach((route,index)=>{
       const title=line.name+(line.routes?.length>1?" · "+route.name:"");
       const key=id+"/"+index;
-      routes.push({key,id,index,title});
+      routes.push({key,id,index,title,stations:route?.stations||line.stations});
       $("routePick").add(new Option(title,key));
     });
   }
@@ -121,31 +121,60 @@
     }
     if([...$("bound").options].some(o=>o.value===old)) $("bound").value=old;
     $("explain").textContent=manual?"위치 권한 없이 내릴 역의 문 방향을 확인해요.":chosen?"휴대폰을 돌리면 화살표가 내릴 역의 문 쪽을 가리켜요.":"위치와 나침반을 이용해 매 역마다 문 방향을 화살표로 안내해요.";
-    if(!Object.keys(DOOR_DIRECTIONS).length) $("explain").textContent="이 노선은 문 정보가 부족해요. 자동 안내로 남은 역을 확인할 수 있어요.";
+    if(chosen&&!doorInfo(destName,false,$("bound").value).side){
+      $("explain").textContent=manual?"이 방면은 문 정보가 없어 앞뒤 역만 표시해요.":"이 역은 문 정보가 없어 남은 정거장만 안내해요.";
+    }else if(!chosen&&!Object.keys(DOOR_DIRECTIONS).length){
+      $("explain").textContent="이 구간은 문 정보가 부족해요. 내릴 역을 고르면 남은 정거장을 안내해요.";
+    }else if(!manual&&!activeLine().apiSupported){
+      $("explain").textContent="GPS로 위치를 확인해요. 지하에서 신호가 약하면 위치가 부정확할 수 있어요.";
+    }
     $("begin").textContent=manual?"문 방향 조회":"실시간 안내 시작";
     $("begin").disabled=manual&&!chosen;
   }
+  $("bound").onchange=updateForm;
+  const aliases={"자양":"뚝섬유원지","뚝섬유원지":"자양","평택지제":"지제","한국항공대":"화전","시우":"원곡","운정중앙":"운정중앙역"};
+  const normalizeQuery=s=>s.toLowerCase().replace(/[·.\s]/g,"");
   const initials=s=>Array.from(s,c=>"ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ"[Math.floor((c.charCodeAt(0)-44032)/588)]||c).join("");
   function search(){
-    const q=$("query").value.trim().replace(/\s/g,"").toLowerCase();
+    const q=normalizeQuery($("query").value);
     const list=$("results");
     list.replaceChildren();list.scrollTop=0;
-    function add(name){
+    function add(name,route){
       const btn=document.createElement("button");
       btn.textContent=name||"모든 역 안내";
-      btn.onclick=()=>{setDestination(name);updateForm();$("searchSheet").close()};
+      if(route){
+        const label=document.createElement("small");
+        label.textContent=route.title;
+        label.style.setProperty("--route-color",LINE_CATALOG[route.id].color);
+        btn.append(label);
+      }
+      btn.onclick=()=>{
+        if(route) changeRoute(route);
+        setDestination(name);updateForm();$("searchSheet").close();
+      };
       list.append(btn);
     }
     if(!manual&&!q) add("");
-    for(const {name} of STATIONS){
-      const text=stationLabel(name).replace(/\s/g,"").toLowerCase();
-      if(text.includes(q)||initials(text).includes(q)||stationLabel(plainStationName(name)).includes(q)) add(name);
+    function matches(name){
+      const text=normalizeQuery(stationLabel(name));
+      return !q||text.includes(q)||initials(text).includes(q)||
+        normalizeQuery(stationLabel(plainStationName(name))).includes(q)||
+        (aliases[name]&&normalizeQuery(stationLabel(aliases[name])).includes(q));
     }
-    if(!list.childElementCount) list.textContent="이 구간에 없는 역이에요. 노선과 지선을 확인해 주세요.";
+    for(const {name} of STATIONS) if(matches(name)) add(name);
+    if(q){
+      for(const route of routes){
+        if(route.key===routeKey()) continue;
+        for(const {name} of route.stations) if(matches(name)) add(name,route);
+      }
+    }
+    if(!list.childElementCount) list.textContent="지원하는 수도권 노선에서 역을 찾지 못했어요.";
   }
   $("query").oninput=search;
   function openSearch(){
-    $("query").value="";search();$("searchSheet").showModal();$("query").focus();
+    $("query").value="";
+    $("searchLine").textContent=routes.find(r=>r.key===routeKey()).title;
+    search();$("searchSheet").showModal();$("query").focus();
   }
   $("stationPick").onclick=openSearch;
   function render(){

@@ -58,6 +58,9 @@ dialog::backdrop{background:#0a204766}
 #query{width:100%;border-radius:12px;border:1px solid var(--edge);background:var(--soft);padding:14px;margin:12px 0;cursor:text}
 #results{height:51dvh;overflow:auto;overscroll-behavior:contain}
 #results button{display:block;width:100%;border-bottom:1px solid var(--edge)}
+#searchLine,#results small{color:var(--muted);font-size:.85em}
+#results small{display:block;margin-top:6px}
+#results small::before{content:"";display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:50%;background:var(--route-color)}
 #settings label{min-height:52px}
 #settings input{width:22px;height:22px;accent-color:#1959df}
 #credits footer,#credits a{color:var(--muted);line-height:1.7}
