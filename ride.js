@@ -1,6 +1,19 @@
 // The tracking engine owns the live position. A lookup never changes it.
 (() => {
   let manual=false, lookup=false, lookupCompass=false;
+  // The service follows Korea time (UTC+9), including on devices set to other zones.
+  let skyTimer;
+  function updateSky(){
+    clearTimeout(skyTimer);
+    const hourMs=3600000;
+    const now=Date.now();
+    const hour=(Math.floor(now/hourMs)+9)%24;
+    document.body.dataset.sky=hour<5||hour>=20?"night":hour<8?"dawn":hour<17?"day":"sunset";
+    if(!document.hidden) skyTimer=setTimeout(updateSky,hourMs-now%hourMs);
+  }
+  updateSky();
+  document.addEventListener("visibilitychange",updateSky);
+  window.addEventListener("pageshow",updateSky);
   const read=(key,fallback)=>{
     try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}
   };
