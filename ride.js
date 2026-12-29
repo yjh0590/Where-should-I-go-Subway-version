@@ -83,12 +83,127 @@
   $("buzz").disabled=!("vibrate" in navigator);
   $("buzzInfo").textContent=$("buzz").disabled?"이 브라우저에서는 진동을 지원하지 않아요.":"왼쪽은 길게 한 번, 오른쪽은 짧게 두 번 울려요.";
   $("awake").disabled=!("wakeLock" in navigator);
+  const aliases={"자양":"뚝섬유원지","뚝섬유원지":"자양","평택지제":"지제","한국항공대":"화전","시우":"원곡","운정중앙":"운정중앙역"};
+  const normalizeQuery=s=>s.toLowerCase().replace(/[·.\s]/g,"");
+  const initials=s=>Array.from(s,c=>"ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ"[Math.floor((c.charCodeAt(0)-44032)/588)]||c).join("");
+  const planner=buildPlanner(routes,LINE_CATALOG);
+  const stations=[...planner.hubs.values()].sort((a,b)=>a.name.localeCompare(b.name,"ko"));
+  for(const hub of stations){
+    const terms=[...hub.terms,aliases[hub.name]].filter(Boolean).map(s=>normalizeQuery(stationLabel(s)));
+    hub.searchTerms=terms.concat(terms.map(initials));
+  }
+  let byStations=true,origin=null,arrival=null,editing="",plans=[],plan=[],stage=0,resume=0;
+  const lineName=leg=>LINE_CATALOG[leg.route.id].name;
+  const stopName=(leg,index)=>stationLabel(short(leg.route.stations[index].name));
+  const towards=leg=>{
+    const path=LINE_CATALOG[leg.route.id].routes[leg.route.index];
+    if(path.id==="eungam-loop") return "응암순환";
+    const next=short(leg.route.stations[leg.next].name);
+    return path.circular?(leg.dir==="down"?"내선순환":"외선순환")+" · "+next+" 쪽":next+" 방면";
+  };
+  function choosePlan(legs){
+    plan=legs;
+    stage=resume=0;
+    applyLineTheme(plan.length?LINE_CATALOG[plan[0].route.id]:activeLine());
+    updateForm();
+  }
+  function calculate(preferred){
+    plans=planner.find(origin,arrival);
+    choosePlan(plans.find(legs=>legs.map(l=>l.route.key).join(",")===preferred)||plans[0]||[]);
+  }
+  function drawPlan(){
+    for(const [id,hub,placeholder] of [["originName",origin,"어디서 타세요?"],["arrivalName",arrival,"어디서 내리세요?"]]){
+      $(id).textContent=hub?.label||placeholder;
+      $(id).classList.toggle("empty",!hub);
+    }
+    $("swapStops").disabled=!origin&&!arrival;
+    const panel=$("plans");
+    panel.replaceChildren();
+    if(plans.length>1){
+      const options=document.createElement("div");
+      options.className="options";
+      for(const legs of plans){
+        const stops=legs.reduce((n,l)=>n+l.stops,0);
+        const label=(legs.length===1?lineName(legs[0]):"환승 "+(legs.length-1)+"회")+" · "+stops+"정거장";
+        const btn=choice(label,LINE_CATALOG[legs[0].route.id].color,legs===plan);
+        btn.onclick=()=>choosePlan(legs);
+        options.append(btn);
+      }
+      panel.append(options);
+    }
+    for(const [index,leg] of plan.entries()){
+      const row=document.createElement("div");
+      row.className="leg";
+      row.style.setProperty("--route-color",LINE_CATALOG[leg.route.id].color);
+      const name=document.createElement("b"),detail=document.createElement("small");
+      name.textContent=lineName(leg)+" · "+towards(leg);
+      const action=index===plan.length-1?"하차":plan[index+1].route.id===leg.route.id?"구간 변경":"환승";
+      detail.textContent=stopName(leg,leg.start)+" → "+stopName(leg,leg.end)+" "+action+" · "+leg.stops+"정거장";
+      const target=leg.route.stations[leg.end].name;
+      if(!doorInfo(target,false,leg.dir,leg.route.id).side){
+        detail.textContent+=" · 문 정보 없음";
+      }
+      row.append(name,detail);panel.append(row);
+    }
+    $("begin").disabled=!plan.length;
+    $("beginText").textContent=resume?"다음 구간 "+(manual?"조회":"안내 시작"):manual?"문 방향 조회":"실시간 안내 시작";
+    $("explain").textContent=!origin||!arrival?"출발역과 도착역을 고르면 노선과 방면을 찾아드려요.":
+      origin===arrival?"출발역과 도착역을 다르게 선택해 주세요.":!plan.length?"지원 구간에서 연결 경로를 찾지 못했어요.":
+      resume?stopName(plan[resume],plan[resume].start)+"에서 "+lineName(plan[resume])+" 안내를 이어가세요.":
+      plan.length>1?(manual?"첫 구간부터 내리는 문을 차례로 확인해요.":"구간이 바뀌면 다음 안내를 직접 시작해 주세요."):
+      "일반열차 기준이에요. 탑승 전 열차의 행선지를 확인하세요.";
+  }
+  function stationResults(){
+    const q=normalizeQuery($("query").value);
+    const list=$("results");
+    list.replaceChildren();list.scrollTop=0;
+    const matches=[];
+    for(const hub of stations){
+      const terms=hub.searchTerms;
+      if(!q||terms.some(s=>s.includes(q))){
+        const rank=terms.some(s=>s===q||s===q+"역")?0:terms.some(s=>s.startsWith(q))?1:2;
+        matches.push({hub,rank});
+      }
+    }
+    matches.sort((a,b)=>a.rank-b.rank);
+    for(const {hub} of matches){
+      const btn=document.createElement("button");
+      btn.textContent=hub.label;
+      if(hub.key===hub.name){
+        const labels=document.createElement("small");
+        labels.className="stationLines";
+        for(const id of hub.lines){
+          const label=document.createElement("span");
+          label.style.setProperty("--route-color",LINE_CATALOG[id].color);
+          label.textContent=LINE_CATALOG[id].name;
+          labels.append(label);
+        }
+        btn.append(labels);
+      }
+      btn.onclick=()=>{
+        if(editing==="origin") origin=hub; else arrival=hub;
+        $("searchSheet").close();
+        calculate();
+      };
+      list.append(btn);
+    }
+    if(!matches.length) list.textContent="일치하는 역이 없어요.";
+  }
+  $("originPick").onclick=()=>openSearch("origin");
+  $("arrivalPick").onclick=()=>openSearch("arrival");
+  $("swapStops").onclick=()=>{[origin,arrival]=[arrival,origin];calculate()};
+  $("entryMode").onclick=()=>{
+    byStations=!byStations;
+    applyLineTheme(byStations&&plan.length?LINE_CATALOG[plan[resume].route.id]:activeLine());
+    updateForm();
+  };
   let saved=read("rides",[]);
   if(!Array.isArray(saved)) saved=[];
-  const same=(a,b)=>a.key===b.key&&a.name===b.name&&a.manual===b.manual;
+  const same=(a,b)=>a.from===b.from&&a.to===b.to&&a.key===b.key&&a.name===b.name&&a.manual===b.manual;
   function remember(){
     if(exact()<0) return;
     const item={key:routeKey(),name:destName,manual,bound:manual?bound:""};
+    if(byStations) Object.assign(item,{from:origin.key,to:arrival.key,name:arrival.name,path:plan.map(l=>l.route.key).join(",")});
     item.direction=manual?boundText(item.bound):"";
     item.star=saved.some(s=>same(item,s)&&s.star);
     saved=[item,...saved.filter(s=>!same(item,s))];
@@ -112,12 +227,20 @@
         if(!route) continue;
         const row=document.createElement("div"),go=document.createElement("button"),fav=document.createElement("button");
         row.className="recent";
-        go.textContent=stationLabel(item.name);
+        const from=planner.hubs.get(item.from),to=planner.hubs.get(item.to);
+        go.textContent=from&&to?from.label+" → "+to.label:stationLabel(item.name);
         const sub=document.createElement("small");
         sub.style.setProperty("--route-color",LINE_CATALOG[route.id].color);
-        sub.textContent=route.title+" · "+(item.manual?(item.direction||"직접 조회"):"자동 안내");
+        sub.textContent=from&&to?LINE_CATALOG[route.id].name+" 출발 · "+(item.manual?"직접 조회":"실시간 안내"):route.title+" · "+(item.manual?(item.direction||"직접 조회"):"자동 안내");
         go.append(sub);
         go.onclick=()=>{
+          byStations=Boolean(from&&to);
+          if(byStations){
+            origin=from;arrival=to;
+            calculate(item.path);modeChoice(item.manual);
+            $("originPick").scrollIntoView({block:"center"});
+            return;
+          }
           changeRoute(route);
           setDestination(item.name);
           modeChoice(item.manual);
@@ -148,6 +271,10 @@
   $("manualMode").onclick=()=>modeChoice(true);
   $("autoMode").onclick=()=>modeChoice(false);
   function updateForm(){
+    $("endpoints").hidden=$("plans").hidden=!byStations;
+    $("lineFields").hidden=byStations;
+    $("entryMode").textContent=byStations?"노선 직접 선택":"출발역·도착역으로 찾기";
+    if(byStations){drawPlan();return;}
     $("routeName").textContent=activeLine().name;
     if(activeLine().routes.length>1){
       const segment=document.createElement("small");
@@ -186,9 +313,6 @@
     $("beginText").textContent=manual?"문 방향 조회":"실시간 안내 시작";
     $("begin").disabled=manual&&!chosen;
   }
-  const aliases={"자양":"뚝섬유원지","뚝섬유원지":"자양","평택지제":"지제","한국항공대":"화전","시우":"원곡","운정중앙":"운정중앙역"};
-  const normalizeQuery=s=>s.toLowerCase().replace(/[·.\s]/g,"");
-  const initials=s=>Array.from(s,c=>"ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ"[Math.floor((c.charCodeAt(0)-44032)/588)]||c).join("");
   const lineSheet=$("lineSheet"),choices=$("lineChoices"),lineQuery=$("lineQuery");
   const groups={numbered:"수도권 1~9호선",incheon:"인천 도시철도",other:"광역철도·경전철"};
   const lineGroup=id=>/^L\d$/.test(id)?"numbered":id.startsWith("ICN")?"incheon":"other";
@@ -276,6 +400,7 @@
     };
   }
   function search(){
+    if(editing){stationResults();return;}
     const q=normalizeQuery($("query").value);
     const list=$("results");
     list.replaceChildren();list.scrollTop=0;
@@ -311,12 +436,15 @@
     if(!list.childElementCount) list.textContent="지원하는 수도권 노선에서 역을 찾지 못했어요.";
   }
   $("query").oninput=search;
-  function openSearch(){
+  function openSearch(field=""){
+    editing=field;
+    $("stationHeading").textContent=field==="origin"?"출발역":field==="arrival"?"도착역":"내릴 역";
+    $("searchLine").hidden=!!field;
     $("query").value="";
     $("searchLine").textContent=routes.find(r=>r.key===routeKey()).title;
     search();$("searchSheet").showModal();$("query").focus();
   }
-  $("stationPick").onclick=openSearch;
+  $("stationPick").onclick=()=>openSearch();
   function render(){
     const live=autoTracking||state!=="IDLE";
     const show=lookup||live;
@@ -324,8 +452,13 @@
     $("scene").hidden=$("form").hidden=show;
     $("journey").hidden=!show;
     if(!show){
+      if(byStations&&destDone&&$("heroSource").textContent==="안내 완료"){
+        resume=plan[stage+1]?stage+1:0;
+        destDone=false;
+        applyLineTheme(plan.length?LINE_CATALOG[plan[resume].route.id]:activeLine());
+      }
       updateForm();
-      if($("heroSource").textContent==="안내 완료") $("explain").textContent="목적지를 지나 안내를 종료했어요.";
+      if(!resume&&$("heroSource").textContent==="안내 완료") $("explain").textContent="목적지를 지나 안내를 종료했어요.";
       if($("heroSource").textContent==="위치 권한 필요") $("explain").textContent="위치 권한이 꺼져 있어요. 직접 조회를 이용하거나 위치 권한을 허용해 주세요.";
       if($("heroSource").textContent==="추적 수단 없음") $("explain").textContent="위치를 확인할 수 없어요. 직접 조회를 이용해 주세요.";
       return;
@@ -351,10 +484,18 @@
     if(lookup&&pointing) updateArrow(lastHeading);
     const back=d==="down"?"up":"down";
     const near=b=>neighborIdx(ref,b)===ref?"":short(STATIONS[neighborIdx(ref,b)].name);
-    $("tripLine").textContent=activeLine().name+(waiting?"":" · "+boundText(d));
+    const leg=byStations?plan[stage]:null;
+    const nextLeg=leg&&plan[stage+1];
+    const boarding=leg&&d===leg.dir&&(lookup||waiting||curIdx===leg.start);
+    $("tripLine").textContent=activeLine().name+(boarding?" · "+towards(leg):waiting?"":" · "+boundText(d));
+    $("legStatus").hidden=!leg;
+    const sameLineNext=nextLeg&&nextLeg.route.id===leg.route.id;
+    $("legStatus").textContent=leg?(plan.length>1?(stage+1)+"/"+plan.length+" 구간 · ":"")+stopName(leg,leg.start)+" → "+stopName(leg,leg.end)+(sameLineNext?" 구간 변경":nextLeg?" 환승":" 하차"):"";
+    $("nextLeg").hidden=!nextLeg;
+    if(nextLeg) $("nextLeg").textContent=(lookup?"다음 구간 보기":"다음 구간 안내 시작")+" · "+lineName(nextLeg);
     $("signal").textContent=lookup?"직접 조회":$("heroSource").textContent;
     $("board").className=waiting?"waiting":progress?"progress":"";
-    $("phase").textContent=waiting?"자동 안내":lookup?"내릴 역":progress?stationLabel(name)+"까지":target===dest?(moving?"다음 역에서 내려요":"내릴 역에 도착했어요"):moving?"다음 역":"이번 역";
+    $("phase").textContent=waiting?"자동 안내":lookup?(sameLineNext?"구간 변경 역":nextLeg?"갈아탈 역":"내릴 역"):progress?stationLabel(name)+"까지":target===dest?(moving?"다음 역에서 내려요":"내릴 역에 도착했어요"):moving?"다음 역":"이번 역";
     $("stationTitle").textContent=waiting?"위치 찾는 중":progress?remaining+"정거장":name.replace(/\(.+?\)/g,"");
     $("rail").hidden=waiting||progress;
     $("behind").textContent=near(back);
@@ -389,19 +530,30 @@
       (moving?"다음 역 ":"현재 역 ")+stationLabel(STATIONS[target].name)+"\n"+(pointing?"현재 구간 기준으로 추정한 방향이에요.":caution):
       (dest>=0&&remaining<0?"목적지와 방면이 달라요.\n":"")+
       (pointing?(lookup?"선택한 역에 진입할 때의 추정 방향이에요.\n현재 위치는 추적하지 않아요.":"화살표는 휴대폰 기준 추정 방향이에요.\n좌우는 열차 진행 방향 기준이에요."):caution);
-    $("changeBound").hidden=lookup?directions.length<2:waiting||loop();
+    $("changeBound").hidden=lookup?byStations||directions.length<2:waiting||loop();
     $("changeBound").textContent=boundText(back)+(lookup?" 보기":"으로 변경");
     $("fallback").hidden=lookup;
     $("journey").classList.toggle("live",!lookup);
     $("finish").textContent=lookup?"다른 역 조회":"안내 종료";
     $("reportBar").hidden=lookup||waiting||!activeLine().supported;
   }
-  function begin(){
+  function begin(index=0){
     $("installTip").style.display="none";
-    remember();
+    if(byStations){
+      if(!plan[index]) return;
+      resume=0;
+      stage=index;
+      const leg=plan[stage];
+      selectLine(leg.route.id,leg.route.index);
+      bound=leg.dir;
+      curIdx=leg.start;
+      nextIdx=leg.next;
+      setDestination(STATIONS[leg.end].name);
+    }
+    if(!index) remember();
     lookup=manual;
     if(!lookup){
-      dir="down";dirLocked=false;dirManual=false;
+      dir=byStations?bound:"down";dirLocked=false;dirManual=false;
       autoToggle();
     }
     render();window.scrollTo(0,0);
@@ -412,9 +564,14 @@
     lookup=false;
     stopAll();state="IDLE";lastFix=null;
     setSource("","대기 중");computeDoor();
+    if(byStations&&plan.length) applyLineTheme(LINE_CATALOG[plan[0].route.id]);
     window.scrollTo(0,0);
   }
-  $("begin").onclick=begin;
+  $("begin").onclick=()=>begin(byStations?resume:0);
+  $("nextLeg").onclick=()=>{
+    const next=stage+1;
+    finish();begin(next);
+  };
   $("finish").onclick=finish;
   $("changeBound").onclick=()=>{
     if(!lookup){
@@ -425,7 +582,15 @@
     bound=bound==="down"?"up":"down";
     remember();render();
   };
-  $("fallback").onclick=()=>{finish();modeChoice(true);if(exact()<0)openSearch();else {if(directions.includes(dir)) bound=dir;begin()}};
+  $("fallback").onclick=()=>{
+    if(byStations){finish();modeChoice(true);begin(stage);return;}
+    finish();modeChoice(true);
+    if(exact()<0) openSearch();
+    else {
+      if(directions.includes(dir)) bound=dir;
+      begin();
+    }
+  };
   window.refreshRide=render;
   new MutationObserver(()=>{$("signal").textContent=lookup?"직접 조회":$("heroSource").textContent}).observe($("heroSource"),{childList:true});
   historyList();render();

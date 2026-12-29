@@ -40,6 +40,28 @@ body[data-sky=night]:not(.inRide) .topbar h1 span{color:var(--night-accent)}
 #ride :focus-visible,dialog :focus-visible,.topbar button:focus-visible{outline:3px solid var(--action);outline-offset:2px}
 #ride .field:focus-within:after,#ride .field:active:after{border-color:var(--action)}
 .fields{margin-top:18px;border:1px solid var(--edge);border-radius:17px;padding-inline:14px}
+#endpoints{position:relative;padding-right:58px}
+#endpoints .field{padding:0;min-height:58px;gap:10px}
+#endpoints .field:hover{background:none}
+#endpoints .field:active strong{color:var(--action)}
+#endpoints .field:after,#results .stationLines:before{display:none}
+#endpoints .field span{width:49px;font-weight:550}
+#endpoints strong{font-weight:680;font-size:1.04em;word-break:keep-all;overflow-wrap:anywhere}
+#endpoints .empty{color:var(--muted);font-weight:450}
+#swapStops{position:absolute;right:9px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:44px;height:44px;background:var(--wash);color:var(--action);border-radius:50%}
+#entryMode{display:block;margin:6px auto 0;min-height:44px;padding:6px 14px;font-weight:600;font-size:.94em;color:var(--muted)}
+#entryMode:after{content:"›";font-size:1.18em;margin-left:7px}
+#plans:not(:empty){margin:14px 0}
+.options{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.options button{padding:9px 11px;min-height:44px;font-size:.88em;font-weight:600;border:1px solid var(--edge);border-radius:13px}
+.options button[aria-pressed=true]{background:var(--wash);border-color:var(--action);color:var(--action)}
+.leg{position:relative;padding:7px 0 7px 26px;word-break:keep-all;line-height:1.4}
+.leg:before{content:"";position:absolute;top:10px;left:1px;width:9px;height:9px;border:4px solid var(--route-color);border-radius:50%}
+.leg:not(:last-child):after{content:"";position:absolute;top:30px;left:8px;bottom:-7px;border-left:3px dotted var(--edge)}
+.leg small{display:block;color:var(--muted);margin-top:3px;font-size:.9em}
+#legStatus{text-align:left;color:var(--action);font-weight:650;margin-top:10px}
+#results .stationLines{display:flex;gap:5px 10px;flex-wrap:wrap}
+.stationLines span:before{display:inline-block;content:"";width:9px;height:9px;border-radius:50%;background:var(--route-color);margin-right:5px}
 .field{position:relative;width:100%;min-height:64px;gap:12px;text-align:left;padding-right:24px}
 .field+.field{border-top:1px solid var(--edge)}
 .field span{width:56px;flex:none;color:var(--muted);font-size:.9em}

@@ -411,7 +411,13 @@
         <button id="autoMode" aria-pressed="true"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10 21 3l-7 18-3-8z"/></svg>실시간 안내</button>
         <button id="manualMode" aria-pressed="false"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>직접 조회</button>
       </div>
-      <div class="fields">
+      <div id="endpoints" class="fields">
+        <button class="field" id="originPick" aria-haspopup="dialog"><span>출발역</span><strong id="originName">어디서 타세요?</strong></button>
+        <button class="field" id="arrivalPick" aria-haspopup="dialog"><span>도착역</span><strong id="arrivalName">어디서 내리세요?</strong></button>
+        <button id="swapStops" aria-label="출발역과 도착역 바꾸기"><svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="M7 20V4L3 8m14-4v16l4-4"/></svg></button>
+      </div>
+      <div id="plans" aria-live="polite"></div>
+      <div class="fields" id="lineFields" hidden>
         <button class="field" id="routePick" aria-haspopup="dialog" aria-controls="lineSheet">
           <span>노선</span><i id="lineDot" aria-hidden="true"></i><strong id="routeName"></strong>
         </button>
@@ -420,10 +426,12 @@
       </div>
       <p id="explain" role="status"></p>
       <button id="begin" class="primary"><span id="beginText">안내 시작</span><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></button>
+      <button id="entryMode">노선 직접 선택</button>
       <div id="history"></div>
     </div>
     <section id="journey" hidden>
       <div class="tripTop"><strong id="tripLine"></strong><span id="signal"></span></div>
+      <p id="legStatus" hidden></p>
       <div id="board" aria-live="polite">
         <p id="phase"></p><h2 id="stationTitle"></h2>
         <div id="rail"><span id="behind"></span><i></i><span id="onward"></span></div>
@@ -460,6 +468,7 @@
         </div>
         <h3 id="answer"></h3><p id="proof"></p><p id="note"></p>
       </div>
+      <button id="nextLeg" class="secondary" hidden></button>
       <button id="changeBound" class="secondary">반대 방면 보기</button>
       <button id="finish" class="primary">안내 종료</button>
       <button id="fallback" class="secondary">위치 없이 직접 조회</button>
@@ -928,18 +937,18 @@ const DOOR_SOURCE_NOTE={mine:"내가 직접 기록한 문이에요. ",confirmed:
 let doorReports=[];
 try{ doorReports=JSON.parse(localStorage.getItem("doorReports")||"[]"); }catch(_){}
 if(!Array.isArray(doorReports)) doorReports=[];
-function myReportedSide(name,bound=dir){
+function myReportedSide(name,bound=dir,lineId=activeLineId){
   const key=plainStationName(name);
-  const hit=doorReports.findLast(r=>r.line===activeLineId&&r.dir===bound&&plainStationName(r.station)===key);
+  const hit=doorReports.findLast(r=>r.line===lineId&&r.dir===bound&&plainStationName(r.station)===key);
   return hit?hit.actual:null;
 }
-function doorInfo(name,skipMine=false,bound=dir){
+function doorInfo(name,skipMine=false,bound=dir,lineId=activeLineId){
   const key=plainStationName(name);
-  const mine=skipMine?null:myReportedSide(name,bound);
+  const mine=skipMine?null:myReportedSide(name,bound,lineId);
   if(mine) return {side:mine,source:"mine"};
-  const confirmed=DOOR_OVERRIDES[activeLineId]?.[key]?.[bound];
+  const confirmed=DOOR_OVERRIDES[lineId]?.[key]?.[bound];
   if(confirmed) return {side:confirmed,source:"confirmed"};
-  const entry=DOOR_DIRECTIONS[name];
+  const entry=LINE_CATALOG[lineId].doors?.[name];
   if(entry?.[bound]) return {side:entry[bound],source:entry.derived?"derived":"table"};
   return {side:null,source:null};
 }
@@ -2234,6 +2243,7 @@ function updateArrow(heading){
 </script>
 
 <script src="landscape.js"></script>
+<script src="planner.js"></script>
 <script src="ride.js"></script>
 <div id="installTip" style="display:none;position:fixed;left:16px;right:16px;bottom:16px;z-index:100;
   background:#ffffff;border:1px solid #9db9e9;border-radius:14px;padding:13px 14px;

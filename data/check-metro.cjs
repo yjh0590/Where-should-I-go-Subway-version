@@ -62,3 +62,37 @@ assert.equal(catalog.SHINBUNDANG.doors['논현'].down,'right');
 assert.equal(catalog.SHINBUNDANG.doors['양재'].down,'left');
 assert.equal(catalog.ICN2.doors['주안'].down,'right');
 console.log({lines:Object.keys(catalog).length,routes:count,stops,doors});
+
+const buildPlanner=vm.runInContext(read('planner.js')+';buildPlanner',ctx);
+const routes=Object.entries(catalog).flatMap(([id,line])=>line.routes.map((route,index)=>({
+  id,index,stations:route.stations
+})));
+const {hubs,find}=buildPlanner(routes,catalog);
+const plans=(a,b)=>find(hubs.get(a),hubs.get(b));
+assert.equal(plans('강남','강남').length,0);
+assert.equal(plans('강남','역삼')[0][0].dir,'up');
+assert.equal(plans('시청','충정로')[0][0].stops,1);
+assert.equal(plans('충정로','시청')[0][0].dir,'down');
+assert.equal(plans('구산','응암')[0][0].stops,1);
+assert.equal(plans('응암','구산')[0][0].stops,5);
+assert.equal(plans('강동','마천')[0][0].route.index,1);
+assert.equal(plans('강남','판교')[0][0].route.id,'SHINBUNDANG');
+assert.equal(plans('서울역','강남')[0].length,2);
+assert.equal(plans('서울역','강남')[0][1].from,'사당');
+assert.equal(plans('용산','서울역').filter(p=>p.length===1).length,1);
+assert(plans('강남','양재').length>0);
+assert(plans('김포공항','공덕').filter(p=>p.length===1).length>=2);
+assert(hubs.get('이수').lines.size===2);
+assert(plans('양평@GYEONGUI','양평@L5')[0].length>1);
+assert(plans('신촌@L2','신촌@GYEONGUI')[0].length>1);
+assert(plans('운정중앙','동탄')[0].length>1);
+for(const hub of hubs.values()){
+  if(hub.name==='서울역') continue;
+  const legs=find(hubs.get('서울역'),hub)[0];
+  assert(legs?.length,hub.label);
+  for(const leg of legs){
+    const n=leg.route.stations.length;
+    assert.equal((leg.start+(leg.dir==='down'?1:-1)*leg.stops+n)%n,leg.end);
+  }
+}
+console.log('Planner checks passed for',hubs.size,'stations');
