@@ -14,40 +14,8 @@
   .layout{display:flex;gap:28px;align-items:flex-start;justify-content:center;padding:24px 16px;flex-wrap:wrap;}
 
   /* 휴대폰 틀 */
-  .stage{position:relative;overflow:hidden;flex:1;min-width:min(720px,100%);max-width:960px;height:calc(100vh - 48px);min-height:560px;
-    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border-radius:20px;}
-  .phone-holder{position:relative;z-index:1;}
-
-  /* 지하철 좌석에 앉아서 본 객차: 맞은편 창·의자·문, 아래는 내 무릎 */
-  .car{position:absolute;inset:0;background:linear-gradient(#cfd5dd 0 9%,#e9ecef 9% 72%,#8b919b 72%);}
-  .car div{position:absolute;}
-  .car .light{top:3%;left:6%;right:6%;height:2%;border-radius:9px;background:#fff;box-shadow:0 0 24px 8px #fff;}
-  .car .rail{top:13%;left:0;right:0;height:6px;background:#aeb6c1;}
-  .car .strap{top:13%;width:3px;height:7%;background:#7d8794;}
-  .car .strap::after{content:"";position:absolute;left:-13px;bottom:-24px;width:19px;height:19px;border:5px solid #e8b93a;border-radius:50%;}
-  .car .window{top:24%;left:23%;width:54%;height:28%;border:8px solid #b6bdc7;border-radius:22px;
-    background:repeating-linear-gradient(90deg,#1c2433 0 90px,#2b3650 90px 96px,#1c2433 96px 180px);}
-  .car.moving .window{animation:tunnel .5s linear infinite;}
-  @keyframes tunnel{to{background-position-x:180px;}}
-  .car.right.moving .window{animation-direction:reverse;}
-  .car .seatback{left:21%;right:21%;top:54%;height:10%;border-radius:16px 16px 0 0;background:#2f7d57;}
-  .car .seat{left:20%;right:20%;top:64%;height:8%;border-radius:6px 6px 12px 12px;background:#256845;box-shadow:0 8px 0 #b6bdc7;}
-  .car .door{top:18%;height:54%;width:17%;border:8px solid #9aa3af;border-bottom:0;background:#9aa3af;display:flex;gap:3px;overflow:hidden;}
-  .car .door.l{left:2%;} .car .door.r{right:2%;}
-  .car .leaf{position:relative;flex:1;height:100%;background:#d5dae1;transition:transform .8s;}
-  .car .leaf::after{content:"";position:absolute;left:18%;right:18%;top:12%;height:38%;border-radius:12px;background:#2b3650;}
-  .car .door.next{border-color:#f0a92b;box-shadow:0 0 28px #f0a92b;}
-  .car .door.open{background:#ffe9a8;}
-  .car .door.open .leaf:first-child{transform:translateX(-80%);} .car .door.open .leaf:last-child{transform:translateX(80%);}
-  .car .knee{bottom:-9%;width:25%;height:25%;border-radius:45% 45% 0 0;background:#37445c;}
-  .car .knee.l{left:17%;} .car .knee.r{right:17%;}
-  .car .sign{top:1.5%;left:50%;transform:translateX(-50%);white-space:nowrap;padding:5px 14px;border-radius:8px;
-    background:#111722;color:#ffc94d;font-size:13px;font-weight:800;z-index:1;}
-  .car .behind{left:0;right:0;bottom:0;height:14%;background:linear-gradient(transparent,rgba(240,169,43,.85));opacity:0;}
-  .car.back .behind{opacity:1;}
-  /* 폰을 쥔 엄지 */
-  .phone::before,.phone::after{content:"";position:absolute;bottom:90px;width:46px;height:130px;border-radius:26px;background:#d9a883;z-index:3;}
-  .phone::before{left:-22px;transform:rotate(18deg);} .phone::after{right:-22px;transform:rotate(-18deg);}
+  .stage{display:flex;flex-direction:column;align-items:center;gap:10px;}
+  .phone-holder{position:relative;}
   .phone{position:relative;width:max-content;background:#111722;border-radius:54px;padding:14px;
     box-shadow:0 0 0 2px #2c3546,0 30px 70px rgba(23,32,51,.28);transform-origin:top left;}
   .screen{position:relative;overflow:hidden;border-radius:42px;background:#fff;}
@@ -83,16 +51,6 @@
 <body>
 <div class="layout">
   <div class="stage">
-    <div class="car right" id="car" aria-hidden="true">
-      <div class="light"></div><div class="rail"></div>
-      <div class="strap" style="left:31%"></div><div class="strap" style="left:69%"></div>
-      <div class="window"></div><div class="seatback"></div><div class="seat"></div>
-      <div class="door l" id="doorL"><div class="leaf"></div><div class="leaf"></div></div>
-      <div class="door r" id="doorR"><div class="leaf"></div><div class="leaf"></div></div>
-      <div class="knee l"></div><div class="knee r"></div>
-      <div class="behind"></div>
-      <div class="sign" id="carSign">가상 주행을 시작해 보세요</div>
-    </div>
     <div class="phone-holder" id="holder">
       <div class="phone" id="phone">
         <div class="notch"></div>
@@ -180,9 +138,8 @@ function applyDevice(){
   screen.style.width=w+"px"; screen.style.height=h+"px";
   phone.classList.toggle("android",kind==="android");
   const outerW=w+28, outerH=h+28;
-  // 객차 배경과 무릎이 보이도록 휴대폰을 조금 작게 둡니다
-  const available=$("car").parentNode.clientHeight*0.82;
-  const scale=Math.min(1,available/outerH, (window.innerWidth-60)/outerW);
+  const available=window.innerHeight-90;
+  const scale=Math.min(1,available/outerH, (window.innerWidth-32)/outerW);
   phone.style.transform="scale("+scale+")";
   $("holder").style.width=outerW*scale+"px";
   $("holder").style.height=outerH*scale+"px";
@@ -271,27 +228,22 @@ $("tunnelBtn").addEventListener("click",()=>{
 // 앱을 새로 불러오면 주행 상태도 처음으로
 frame.addEventListener("load",()=>setRiding(false));
 
-// 좌석 시점: 앉은 사람은 열차 옆을 봅니다. 오른쪽 의자면 진행 방위-90°, 왼쪽 의자면 +90°
+// 앉은 자리: 앉은 사람은 열차 옆을 봅니다. 오른쪽 의자면 진행 방위-90°, 왼쪽 의자면 +90°
 let seat="right", follow=true;
 document.querySelectorAll("[data-seat]").forEach(b=>b.addEventListener("click",()=>{
   seat=b.dataset.seat; follow=true;
   if(spinning) $("spinBtn").click();
   if(wrapTest) $("wrapBtn").click();
   document.querySelectorAll("[data-seat]").forEach(x=>x.classList.toggle("on",x===b));
-  updateScene();
+  updateSeat();
 }));
 $("heading").addEventListener("input",()=>{ follow=false; });
-function updateScene(){
+function updateSeat(){
   let a;
   // 앱의 let 변수는 window 속성이 아니라서 eval로 읽습니다
-  try{ a=frame.contentWindow.eval("({side:currentDoorSide,bearing:doorBearing,state:state})"); }catch(_){ return; }
-  const car=$("car"), known=a.side!==null && a.bearing!==null;
-  const front=known && a.side!==seat, open=riding && a.state==="AT_STATION";
-  car.className="car "+seat+(riding && (a.state==="MOVING"||a.state==="ESTIMATING")?" moving":"")+(known&&!front?" back":"");
-  [$("doorL"),$("doorR")].forEach(d=>{ d.classList.toggle("next",front); d.classList.toggle("open",front&&open); });
-  const travel=seat==="right"?"열차 진행 →":"← 열차 진행";
-  const where=front?"맞은편":"내 뒤쪽";
-  $("carSign").textContent=known ? travel+" · "+where+" 문"+(open?"이 열렸어요":"이 열려요") : travel;
+  try{ a=frame.contentWindow.eval("({side:currentDoorSide,bearing:doorBearing})"); }catch(_){ return; }
+  const known=a.side!==null && a.bearing!==null;
+  const front=known && a.side!==seat, where=front?"맞은편":"내 뒤쪽";
   $("seatStatus").textContent=!known ? "문 방향이 나오면 예상 화살표를 알려 드립니다"
     : follow ? where+" 문 → 화살표가 "+(front?"위(↑)":"아래(↓)")+"를 가리키면 정상" : "자동 맞춤 꺼짐 · 의자를 누르면 다시 맞춥니다";
   if(known && follow && !spinning && !wrapTest){
@@ -300,7 +252,7 @@ function updateScene(){
     updateStatus();
   }
 }
-setInterval(updateScene,200);
+setInterval(updateSeat,200);
 
 $("device").addEventListener("change",applyDevice);
 window.addEventListener("resize",applyDevice);

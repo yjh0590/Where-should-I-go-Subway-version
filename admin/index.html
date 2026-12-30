@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<title>내리는 문 · 관리자 의견함</title>
+<style>
+body{font:16px/1.6 system-ui,sans-serif;margin:40px auto;padding:0 16px;max-width:700px;background:#f2f7f5;color:#162840}
+article,form{background:white;padding:18px;border-radius:18px;margin:16px 0}
+button,input,select{font:inherit;max-width:100%;box-sizing:border-box;border:1px solid #ccdcd5;border-radius:10px;padding:9px;margin:4px;background:white;color:inherit}
+button{cursor:pointer}form button,select{background:#195e47;color:white}
+p{white-space:pre-wrap;overflow-wrap:anywhere}small{color:#506479}img{max-width:100%;display:block}#error{color:#a23422}
+</style>
+<h1>내리는 문 · 의견함</h1>
+<form><input aria-label="관리자 비밀번호" type="password" placeholder="관리자 비밀번호" autocomplete="current-password" required><button>로그인</button></form>
+<div role="alert" id="error"></div>
+<main hidden><button id="refresh">새로고침</button><button id="logout">로그아웃</button><p id="stats"></p><section></section><button id="more">더 보기</button></main>
+<script src="../config.js?v=40"></script>
+<script>
+(()=>{
+  const $=s=>document.querySelector(s),list=$("section"),error=$("#error");
+  const ratings=["평가 없음","아쉬워요","괜찮아요","좋아요"];
+  let key="",before,session=0;
+  async function api(path,data={}){
+    const current=session;
+    error.textContent="";
+    try{
+      if(!window.FEEDBACK_API_BASE_URL)throw Error();
+      const res=await fetch(window.FEEDBACK_API_BASE_URL+"/"+path,{
+        method:"POST",cache:"no-store",redirect:"error",
+        headers:{"Content-Type":"application/json",Authorization:"Bearer "+key},body:JSON.stringify(data)
+      });
+      if(!res.ok)throw Error(res.status);
+      const result=await res.json();
+      if(session===current)return result;
+    }catch(e){
+      if(current===session)error.textContent=e.message==="401"?"관리자 비밀번호를 확인해 주세요.":"요청에 실패했어요. 다시 시도해 주세요.";
+    }
+  }
+  function add(parent,tag,text){
+    const node=document.createElement(tag);
+    node.textContent=text;
+    parent.append(node);
+    return node;
+  }
+  function render(row){
+    const card=add(list,"article","");
+    const id=row.id;
+    add(card,"strong",row.category+" · "+ratings[row.rating]);
+    add(card,"p",row.message);
+    add(card,"small",new Date(row.created).toLocaleString("ko-KR")+" "+row.device);
+    const actions=add(card,"div","");
+    const status=add(actions,"select","");
+    status.setAttribute("aria-label","처리 상태");
+    for(const name of ["미확인","검토 중","반영 완료"])add(status,"option",name);
+    status.value=row.status;
+    status.onchange=async()=>{
+      status.disabled=true;
+      if(await api("status",{id,status:status.value}))row.status=status.value;
+      else status.value=row.status;
+      status.disabled=false;
+    };
+    if(row.attached){
+      const button=add(actions,"button","스크린샷 보기");
+      button.onclick=async()=>{
+        button.disabled=true;
+        const data=await api("image",{id});
+        if(data?.image?.startsWith("data:image/jpeg;base64,")){
+          const img=add(card,"img","");
+          img.alt="첨부 화면";
+          img.src=data.image;
+          button.remove();
+        }else button.disabled=false;
+      };
+    }
+    add(actions,"button","삭제").onclick=async()=>{
+      if(confirm("첨부 파일과 의견을 삭제할까요?")&&await api("delete",{id})){
+        card.remove();
+        await load();
+      }
+    };
+  }
+  async function load(append=false){
+    $("#more").disabled=true;
+    const data=await api("list",append?{before}:{});
+    $("#more").disabled=false;
+    if(!data)return;
+    $("form").reset();
+    $("form").hidden=true;
+    $("main").hidden=false;
+    if(!append)list.replaceChildren();
+    $("#stats").textContent="전체 "+data.stats.reduce((n,r)=>n+r.total,0)+"건"+data.stats.map(r=>" · "+ratings[r.rating]+" "+r.total).join("");
+    data.rows.forEach(render);
+    before=data.rows.at(-1)?.id;
+    $("#more").hidden=data.rows.length<50;
+  }
+  $("form").onsubmit=e=>{e.preventDefault();session++;key=$("input").value.trim();load()};
+  $("#more").onclick=()=>load(true);
+  $("#refresh").onclick=()=>load();
+  function logout(){
+    session++;
+    key="";
+    $("form").reset();
+    $("form").hidden=false;
+    $("main").hidden=true;
+    list.replaceChildren();
+    $("#stats").textContent=error.textContent="";
+  }
+  $("#logout").onclick=logout;
+  addEventListener("pagehide",logout);
+})();
+</script></html>

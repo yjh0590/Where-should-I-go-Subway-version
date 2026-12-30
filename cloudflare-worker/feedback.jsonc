@@ -1,0 +1,9 @@
+{
+  "name":"naerineun-mun-feedback",
+  "main":"src/feedback.js",
+  "compatibility_date":"2026-09-16",
+  "workers_dev":true,
+  "preview_urls":false,
+  "d1_databases":[{"binding":"DB","database_name":"naerineun-mun-feedback","database_id":"8226093a-9b87-48b0-ae1d-85d86d34c0f1"}],
+  "ratelimits":[{"name":"LIMIT","namespace_id":"3801","simple":{"limit":8,"period":60}}]
+}

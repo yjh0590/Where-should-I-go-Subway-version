@@ -1,7 +1,25 @@
 // The tracking engine owns the live position. A lookup never changes it.
 (() => {
   let manual=true, lookup=false, simple=true;
-  if(typeof seoulWeather!=="undefined"&&typeof drawLandscape==="function") seoulWeather.start();
+  const cityForLine=line=>line.region||(line.badge.startsWith("인천")?"인천":"서울");
+  const setCity=seoulWeather.start(cityForLine(activeLine()));
+  let localCity="",chosenCity=false;
+  const regionFor=city=>({"서울":"수도권","인천":"수도권","울산":"부산"})[city]||city;
+  const cityForStop=(station,line)=>{
+    if(line.id==="DONGHAE"&&station.lat>35.33) return "울산";
+    if(!LINE_CATALOG[line.id].region&&station.lng<126.755&&station.lat>37.34&&station.lat<37.61) return "인천";
+    return cityForLine(LINE_CATALOG[line.id]);
+  };
+  function showLocalCity(coords){
+    localCity=seoulWeather.nearest(coords.latitude,coords.longitude);
+    if(!chosenCity) setCity(localCity);
+  }
+  if(navigator.geolocation&&navigator.permissions?.query){
+    navigator.permissions.query({name:"geolocation"}).then(permission=>{
+      if(permission.state==="granted") navigator.geolocation.getCurrentPosition(
+        pos=>showLocalCity(pos.coords),()=>{},{maximumAge:300000,timeout:5000});
+    }).catch(()=>{});
+  }
   const read=(key,fallback)=>{
     try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}
   };
@@ -9,6 +27,7 @@
   const routes=[];
   for(const [id,line] of Object.entries(LINE_CATALOG)){
     if(!line.supported) continue;
+    if(line.region) $("lineSelect").add(new Option(line.name,id));
     (line.routes||[null]).forEach((route,index)=>{
       const title=line.name+(line.routes?.length>1?" · "+route.name:"");
       const key=id+"/"+index;
@@ -30,6 +49,64 @@
   $("credits").append(document.querySelector("footer"));
   document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>b.closest("dialog").close());
   $("prefs").onclick=()=>$("settings").showModal();
+  const reducedMotion=matchMedia("(prefers-reduced-motion: reduce)");
+  function labelSkyline(){
+    $("skyline").setAttribute("aria-label",reducedMotion.matches?"지역 풍경 미리보기":"열차 출발시키기");
+  }
+  labelSkyline();
+  reducedMotion.addEventListener("change",labelSkyline);
+  $("skyline").onclick=()=>{
+    const train=$("skyline").querySelector(".cityTrain");
+    if(!train||reducedMotion.matches){$("skyWeather").click();return;}
+    const running=train.getAnimations()[0];
+    if(running){
+      if(running.animationName==="passing") running.currentTime=1000;
+      return;
+    }
+    train.animate([
+      {transform:"translate(-5px,99px)",easing:"ease-in"},
+      {transform:"translate(430px,99px)",offset:.5},
+      {transform:"translate(-360px,99px)",offset:.5,easing:"ease-out"},
+      {transform:"translate(-5px,99px)"}
+    ],{duration:2400});
+  };
+  function previewSky(){
+    const preview=$("previewCity");
+    preview.replaceChildren(...Object.keys(seoulWeather.cities).map(city=>new Option(city,city)));
+    preview.value=document.body.dataset.city;
+    const groups=[["계절",["봄","여름","가을","겨울"]],["시간",["아침","낮","저녁","밤"]],["날씨",seoulWeather.names]];
+    const values=$("skyWeather").dataset.conditions.split("/").map(Number);
+    const color=getComputedStyle(document.body).getPropertyValue("--line").trim();
+    const renderSky=()=>{
+      $("skyTitle").textContent=preview.value+" 풍경 미리보기";
+      const {svg}=drawLandscape(...values,color,null,preview.value);
+      $("skyPreview").src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);
+      $("skyPreview").alt=preview.value+" · "+groups.map(([,items],i)=>items[values[i]]).join(" · ");
+    };
+    $("skyOptions").replaceChildren();
+    groups.forEach(([title,items],i)=>{
+      const group=document.createElement("div");
+      group.setAttribute("role","group");
+      group.setAttribute("aria-label",title);
+      items.forEach((item,j)=>{
+        const button=document.createElement("button");
+        button.textContent=item;
+        button.setAttribute("aria-pressed",values[i]===j);
+        button.onclick=()=>{
+          group.children[values[i]].setAttribute("aria-pressed",false);
+          values[i]=j;
+          button.setAttribute("aria-pressed",true);
+          renderSky();
+        };
+        group.append(button);
+      });
+      $("skyOptions").append(group);
+    });
+    preview.onchange=renderSky;
+    renderSky();
+  }
+  $("skyWeather").onclick=()=>{previewSky();$("skySheet").showModal()};
+  $("skyReset").onclick=previewSky;
   const systemDark=matchMedia("(prefers-color-scheme: dark)");
   const modes=$("appearance").querySelectorAll("button");
   const legacyNight=read("setting:night",null);
@@ -51,11 +128,12 @@
   window.addEventListener("pageshow",applyAppearance);
   document.addEventListener("visibilitychange",applyAppearance);
   applyAppearance();
-  for(const key of ["buzz","awake","large"]){
+  for(const key of ["buzz","awake","large","learnIcn1"]){
     const input=$(key);
     input.checked=read("setting:"+key,["buzz","awake"].includes(key));
     const apply=()=>{
       if(key==="large") document.body.classList.toggle(key,input.checked);
+      if(key==="learnIcn1") window.ICN1_SENSORS?.learn(input.checked);
       if(key==="awake") input.checked?requestWakeLock():releaseWakeLock();
     };
     input.onchange=()=>{save("setting:"+key,input.checked);apply()};
@@ -71,7 +149,10 @@
   const stations=[...planner.hubs.values()].sort((a,b)=>a.name.localeCompare(b.name,"ko"));
   for(const hub of stations){
     const terms=[...hub.terms,aliases[hub.name]].filter(Boolean).map(s=>normalizeQuery(stationLabel(s)));
-    hub.searchTerms=terms.concat(terms.map(initials));
+    const {route,i}=hub.nodes[0];
+    hub.city=cityForStop(route.stations[i],route);
+    const qualified=terms.map(term=>hub.city+term);
+    hub.searchTerms=terms.concat(terms.map(initials),qualified);
   }
   let byStations=true,origin=null,arrival=null,editing="",plans=[],plan=[],stage=0,resume=0;
   const lineName=leg=>LINE_CATALOG[leg.route.id].name;
@@ -86,12 +167,31 @@
     plan=legs;
     stage=resume=0;
     applyLineTheme(plan.length?LINE_CATALOG[plan[0].route.id]:activeLine());
+    if(origin||arrival){
+      chosenCity=true;
+      setCity((origin||arrival).city);
+    }
     updateForm();
   }
   function calculate(preferred){
     plans=planner.find(origin,arrival);
     choosePlan(plans.find(legs=>legs.map(l=>l.route.key).join(",")===preferred)||plans[0]||[]);
   }
+  function stopList(leg,action){
+    const list=document.createElement("ol");
+    const stations=leg.route.stations,step=leg.dir==="down"?1:-1;
+    for(let i=0;i<=leg.stops;i++){
+      const at=(leg.start+i*step+stations.length)%stations.length;
+      const item=document.createElement("li"),label=document.createElement("span");
+      item.textContent=stopName(leg,at)+(i===leg.stops?" · "+action:"");
+      const info=doorInfo(stations[at].name,false,leg.dir,leg.route.id);
+      label.textContent=i===0?"승차":info.side?sideWordOf(info.side)+" 문 · "+SOURCE_WORD[info.source]:"문 정보 없음";
+      item.append(label);
+      list.append(item);
+    }
+    return list;
+  }
+  let shownPlan;
   function drawPlan(){
     for(const [id,hub,placeholder] of [["originName",origin,"어디서 타세요?"],["arrivalName",arrival,"어디서 내리세요?"]]){
       $(id).textContent=hub?.label||placeholder;
@@ -99,6 +199,8 @@
     }
     $("swapStops").disabled=!origin&&!arrival;
     const panel=$("plans");
+    const expanded=shownPlan===plan?[...panel.querySelectorAll("details")].map(row=>row.open):[];
+    shownPlan=plan;
     panel.replaceChildren();
     if(plans.length>1){
       const options=document.createElement("div");
@@ -113,7 +215,7 @@
       panel.append(options);
     }
     for(const [index,leg] of plan.entries()){
-      const row=document.createElement("div");
+      const row=document.createElement("details"),summary=document.createElement("summary");
       row.className="leg";
       row.style.setProperty("--route-color",LINE_CATALOG[leg.route.id].color);
       const name=document.createElement("b"),detail=document.createElement("small");
@@ -124,30 +226,86 @@
       if(!doorInfo(target,false,leg.dir,leg.route.id).side){
         detail.textContent+=" · 문 정보 없음";
       }
-      row.append(name,detail);panel.append(row);
+      summary.append(name,detail);
+      row.append(summary);
+      row.ontoggle=()=>{
+        if(row.open&&!row.querySelector("ol")) row.append(stopList(leg,action));
+      };
+      row.open=!!expanded[index];
+      panel.append(row);
     }
     $("begin").disabled=!plan.length;
     $("beginText").textContent=resume?"다음 구간 "+(manual?"조회":"안내 시작"):manual?"문 방향 조회":"실시간 안내 시작";
     $("explain").textContent=!origin||!arrival?"출발역과 도착역을 고르면 노선과 방면을 찾아드려요.":
-      origin===arrival?"출발역과 도착역을 다르게 선택해 주세요.":!plan.length?"지원 구간에서 연결 경로를 찾지 못했어요.":
+      origin===arrival?"출발역과 도착역을 다르게 선택해 주세요.":origin.region!==arrival.region?"서로 다른 권역이에요. 같은 전철망 안에서 역을 선택해 주세요.":!plan.length?"지원 구간에서 연결 경로를 찾지 못했어요.":
       resume?stopName(plan[resume],plan[resume].start)+"에서 "+lineName(plan[resume])+" 안내를 이어가세요.":
       plan.length>1?(manual?"첫 구간부터 내리는 문을 차례로 확인해요.":"구간이 바뀌면 다음 안내를 직접 시작해 주세요."):
       "일반열차 기준이에요. 탑승 전 열차의 행선지를 확인하세요.";
+    if(!manual&&plan.length&&origin.region!=="수도권"){
+      $("explain").textContent+=" GPS를 사용해 지하에서는 위치 확인이 늦어질 수 있어요.";
+    }
   }
   let browseLine="",lineScroll=0;
+  let nearStops=[],nearMessage="",locating=false,requestId=0;
+  function clearNearby(){
+    requestId++;
+    nearStops=[];
+    nearMessage="";
+    locating=false;
+    $("nearby").hidden=$("nearStatus").hidden=true;
+  }
+  function findNearby(){
+    if(locating) return;
+    const token=++requestId;
+    locating=true;
+    nearMessage="";
+    stationResults();
+    const finish=(message,results=[])=>{
+      if(token!==requestId) return;
+      locating=false;
+      nearStops=results;
+      nearMessage=message;
+      stationResults();
+    };
+    if(!navigator.geolocation) return finish("이 브라우저에서는 위치를 확인할 수 없어요. 역 이름으로 검색해 주세요.");
+    navigator.geolocation.getCurrentPosition(({coords})=>{
+      if(token!==requestId) return;
+      showLocalCity(coords);
+      const results=stations.map(hub=>{
+        const distance=Math.min(...hub.nodes.map(({route,i})=>{
+          const stop=route.stations[i];
+          return haversine(coords.latitude,coords.longitude,stop.lat,stop.lng);
+        }).filter(Number.isFinite));
+        return {hub,distance};
+      }).filter(r=>r.distance<=5000).sort((a,b)=>a.distance-b.distance).slice(0,5);
+      finish(results.length?"직선거리순 · 반경 5km 이내"+(coords.accuracy>200?" · 위치 오차가 커요":""):
+        "5km 안에 지원하는 역이 없어요. 노선이나 역 이름으로 찾아보세요.",results);
+    },error=>finish(error.code===1?"위치 권한이 꺼져 있어요. 브라우저 설정에서 위치를 허용하거나 역을 직접 검색해 주세요.":
+      "위치를 확인하지 못했어요. 다시 시도하거나 역 이름으로 검색해 주세요."),
+      {enableHighAccuracy:true,timeout:8000,maximumAge:30000});
+  }
+  $("nearby").onclick=findNearby;
   function stationResults(){
     const q=normalizeQuery($("query").value);
     const list=$("results");
     list.replaceChildren();list.scrollTop=0;
     const browsing=!q&&!!browseLine;
-    $("stationBack").hidden=!browsing;
-    $("stationLines").hidden=!!q||browsing;
+    const nearby=!q&&!browsing&&nearStops.length>0;
+    $("stationRegion").hidden=!!q||browsing||nearby;
+    $("nearby").hidden=!!q||browsing;
+    $("nearby").disabled=locating;
+    $("nearby").querySelector("span").textContent=locating?"현재 위치 확인 중…":nearby?"위치 새로고침":"내 주변 역 찾기";
+    $("nearStatus").hidden=!!q||browsing||!nearMessage;
+    $("nearStatus").textContent=nearMessage;
+    $("stationBack").hidden=!browsing&&!nearby;
+    $("stationLines").hidden=!!q||browsing||nearby;
     list.hidden=!$("stationLines").hidden;
     const field=editing==="origin"?"출발역":"도착역";
-    $("stationHeading").textContent=browsing?field+" · "+LINE_CATALOG[browseLine].name:field;
+    $("stationHeading").textContent=browsing?field+" · "+LINE_CATALOG[browseLine].name:nearby?field+" · 내 주변":field;
     $("searchLine").hidden=!browsing;
     if(list.hidden){
       renderLines($("stationLines"),"",id=>{
+        clearNearby();
         lineScroll=$("stationLines").scrollTop;
         browseLine=id;
         stationResults();
@@ -156,8 +314,8 @@
       $("stationLines").scrollTop=lineScroll;
       return;
     }
-    const matches=[];
-    for(const hub of stations){
+    const matches=nearby?nearStops:[];
+    for(const hub of nearby?[]:stations){
       if(browsing&&!hub.lines.has(browseLine)) continue;
       const terms=hub.searchTerms;
       if(!q||terms.some(s=>s.includes(q))){
@@ -165,15 +323,22 @@
         matches.push({hub,rank});
       }
     }
-    matches.sort((a,b)=>a.rank-b.rank);
+    const preferred=preferredRegion();
+    if(!nearby) matches.sort((a,b)=>a.rank-b.rank||Number(b.hub.region===preferred)-Number(a.hub.region===preferred));
     if(browsing){
       $("searchLine").style.setProperty("--route-color",LINE_CATALOG[browseLine].color);
       $("searchLine").textContent=matches.length+"개 역 · 가나다순";
     }
-    for(const {hub} of matches){
+    for(const {hub,distance} of matches){
       const btn=document.createElement("button");
       btn.textContent=hub.label;
-      if(hub.key===hub.name&&(!browsing||hub.lines.size>1)){
+      if(nearby){
+        const badge=document.createElement("span");
+        badge.className="distance";
+        badge.textContent=distance<1000?Math.round(distance)+" m":(distance/1000).toFixed(1)+" km";
+        btn.prepend(badge);
+      }
+      if(!hub.separate&&(!browsing||hub.lines.size>1)){
         const labels=document.createElement("small");
         labels.className="stationLines";
         if(browsing) labels.append("환승");
@@ -198,16 +363,30 @@
   }
   $("stationBack").onclick=()=>{
     const previous=browseLine;
+    clearNearby();
     browseLine="";
     stationResults();
+    if(!previous){$("nearby").focus({preventScroll:true});return;}
     $("stationLines").querySelector('[data-line="'+previous+'"]').focus({preventScroll:true});
   };
   $("originPick").onclick=()=>openSearch("origin");
   $("arrivalPick").onclick=()=>openSearch("arrival");
-  $("swapStops").onclick=()=>{[origin,arrival]=[arrival,origin];calculate();if(simple&&plan.length) begin()};
+  $("swapStops").onclick=()=>{
+    [origin,arrival]=[arrival,origin];
+    calculate();
+    if(simple&&plan.length) return begin();
+    if(reducedMotion.matches) return;
+    $("swapStops").querySelector("svg").animate([{transform:"rotate(0)"},{transform:"rotate(180deg)"}],260);
+    const distance=$("arrivalPick").offsetTop-$("originPick").offsetTop;
+    for(const [id,y] of [["originName",distance],["arrivalName",-distance]]){
+      $(id).animate([{transform:"translateY("+y+"px)"},{transform:"none"}],{duration:250,easing:"ease-out"});
+    }
+  };
   $("entryMode").onclick=()=>{
     byStations=!byStations;
     applyLineTheme(byStations&&plan.length?LINE_CATALOG[plan[resume].route.id]:activeLine());
+    if(byStations&&(origin||arrival)) setCity((origin||arrival).city);
+    else if(!byStations) setCity(cityForLine(activeLine()));
     updateForm();
   };
   let saved=read("rides",[]);
@@ -270,6 +449,8 @@
   $("forget").onclick=()=>{saved=saved.filter(s=>s.star);save("rides",saved);historyList();$("forget").textContent="최근 기록을 지웠어요"};
   function changeRoute(route){
     selectLine(route.id,route.index);
+    chosenCity=true;
+    setCity(cityForLine(activeLine()));
     if(exact()<0) destName="";
     updateForm();
   }
@@ -325,7 +506,7 @@
       };
       return button;
     }));
-    $("explain").textContent=manual?"위치 권한 없이 내릴 역의 문 방향을 확인해요.":chosen?"휴대폰을 돌리면 화살표가 내릴 역의 문 쪽을 가리켜요.":"위치와 나침반을 이용해 매 역마다 문 방향을 화살표로 안내해요.";
+    $("explain").textContent=manual?"위치 권한 없이 내릴 역의 문 방향을 확인해요.":"열차 진행 방향 기준으로 좌우를 안내해요. 이동 방향과 나침반이 확인되면 화살표도 보여요.";
     if(chosen&&!doorInfo(destName,false,bound).side){
       $("explain").textContent=manual?"이 방면은 문 정보가 없어 앞뒤 역만 표시해요.":"이 역은 문 정보가 없어 남은 정거장만 안내해요.";
     }else if(!chosen&&!Object.keys(DOOR_DIRECTIONS).length){
@@ -337,8 +518,17 @@
     $("begin").disabled=manual&&!chosen;
   }
   const lineSheet=$("lineSheet"),choices=$("lineChoices"),lineQuery=$("lineQuery");
-  const groups={numbered:"수도권 1~9호선",incheon:"인천 도시철도",other:"광역철도·경전철"};
-  const lineGroup=id=>/^L\d$/.test(id)?"numbered":id.startsWith("ICN")?"incheon":"other";
+  const groups={numbered:"수도권 1~9호선",incheon:"인천 도시철도",other:"수도권 광역철도·경전철",부산:"부산·울산·경남",대구:"대구·경북",대전:"대전",광주:"광주"};
+  const lineGroup=id=>LINE_CATALOG[id].region||(/^L\d$/.test(id)?"numbered":id.startsWith("ICN")?"incheon":"other");
+  const regionSelect=$("stationRegion");
+  for(const region of ["","수도권","부산","대구","대전","광주"]){
+    regionSelect.add(new Option(groups[region]||region||"전국 노선",region));
+  }
+  regionSelect.onchange=()=>{lineScroll=0;stationResults()};
+  function preferredRegion(){
+    const other=editing==="arrival"?origin:arrival;
+    return regionSelect.value||other?.region||regionFor(chosenCity?document.body.dataset.city:localCity||document.body.dataset.city);
+  }
   function choice(label,color,selected){
     const button=document.createElement("button");
     button.textContent=label;
@@ -385,13 +575,17 @@
   }
   function renderLines(container,q,onChoose){
     container.replaceChildren();
-    for(const [group,title] of Object.entries(groups)){
+    const filter=container===$("stationLines")?regionSelect.value:"";
+    const preferred=container===$("stationLines")?preferredRegion():regionFor(document.body.dataset.city);
+    const regionOf=group=>["numbered","incheon","other"].includes(group)?"수도권":group;
+    for(const [group,title] of Object.entries(groups).sort(([a],[b])=>Number(regionOf(b)===preferred)-Number(regionOf(a)===preferred))){
+      if(filter&&regionOf(group)!==filter) continue;
       const grid=document.createElement("div");
       grid.className="lineGrid "+group;
       for(const [id,line] of Object.entries(LINE_CATALOG)){
         if(!line.supported||lineGroup(id)!==group) continue;
         const name=normalizeQuery(line.name).replaceAll("-","");
-        if(q&&![name,initials(name),normalizeQuery(line.badge),id==="GTXA"?"지티엑스":""].some(n=>n.includes(q))) continue;
+        if(q&&![name,initials(name),normalizeQuery(line.badge),normalizeQuery(title),id==="GTXA"?"지티엑스":""].some(n=>n.includes(q))) continue;
         const button=choice(line.name,line.color,id===activeLineId);
         if(container!==choices) button.removeAttribute("aria-pressed");
         button.dataset.line=id;
@@ -418,7 +612,8 @@
     choices.querySelector('[aria-pressed="true"]')?.scrollIntoView({block:"nearest"});
   };
   lineQuery.oninput=showLines;
-  for(const sheet of [lineSheet,$("searchSheet"),$("settings")]){
+  const sheets=[lineSheet,$("searchSheet"),$("settings"),$("skySheet"),$("browserSheet"),$("locationSheet"),$("installSheet"),$("feedbackSheet"),$("guide")];
+  for(const sheet of sheets){
     sheet.onclick=event=>{
       if(event.target!==sheet) return;
       const box=sheet.getBoundingClientRect();
@@ -459,13 +654,18 @@
         for(const {name} of route.stations) if(matches(name)) add(name,route);
       }
     }
-    if(!list.childElementCount) list.textContent="지원하는 수도권 노선에서 역을 찾지 못했어요.";
+    if(!list.childElementCount) list.textContent="선택한 노선에서 역을 찾지 못했어요.";
   }
-  $("query").oninput=search;
+  $("query").oninput=()=>{clearNearby();search()};
   $("searchSheet").addEventListener("close",()=>{
+    clearNearby();
     $("stationLines").replaceChildren();
+    $("results").replaceChildren();
   });
   function openSearch(field=""){
+    clearNearby();
+    regionSelect.value="";
+    regionSelect.hidden=!field;
     editing=field;
     browseLine="";
     lineScroll=0;
@@ -475,9 +675,16 @@
     $("stationHeading").textContent=field==="origin"?"출발역":field==="arrival"?"도착역":"내릴 역";
     $("searchLine").hidden=!!field;
     $("query").value="";
+    $("query").placeholder=field?"전국 역 이름 또는 초성 검색":"역 이름 또는 초성 검색";
     $("searchLine").textContent=routes.find(r=>r.key===routeKey()).title;
     search();$("searchSheet").showModal();
     $(field?"stationHeading":"query").focus({preventScroll:true});
+    if(field==="origin"&&navigator.permissions?.query){
+      const token=requestId;
+      navigator.permissions.query({name:"geolocation"}).then(permission=>{
+        if(permission.state==="granted"&&token===requestId&&$("searchSheet").open) findNearby();
+      }).catch(()=>{});
+    }
   }
   $("stationPick").onclick=()=>openSearch();
   function render(){
@@ -511,18 +718,25 @@
     const ref=preview||progress?dest:target;
     const name=STATIONS[ref]?.name||"";
     const info=doorInfo(name,false,preview?bound:d);
+    const track=incheonTrack();
+    $("trackCredit").hidden=!track;
     // 직접 조회는 GPS를 시작하지 않고 선택한 역에 진입하는 구간의 방위를 쓴다.
     if(lookup){
       const prev=neighborIdx(ref,d==="down"?"up":"down");
       doorBearing=info.side&&ref>=0&&prev!==ref
-        ? normalizeAngle(bearingBetween(STATIONS[prev],STATIONS[ref])+(info.side==="left"?-90:90))
+        ? normalizeAngle((track?track.stationBearing(d,ref):bearingBetween(STATIONS[prev],STATIONS[ref]))+(info.side==="left"?-90:90))
         : null;
     }
-    const pointing=!waiting&&!!info.side&&canPointDoor();
+    const uncertain=!lookup&&!byStations&&!dirManual&&!dirLocked&&!loop()&&(moving||dest<0);
+    const pointing=!waiting&&!uncertain&&!!info.side&&canPointDoor();
     if(lookup&&pointing) updateArrow(lastHeading);
     const back=d==="down"?"up":"down";
     const near=b=>neighborIdx(ref,b)===ref?"":short(STATIONS[neighborIdx(ref,b)].name);
     const leg=byStations?plan[stage]:null;
+    const start=waiting?leg?.start:curIdx;
+    const canDepart=track&&autoTracking&&!lookup&&!moving&&start!=null&&start!==dest&&neighborIdx(start,d)!==start;
+    $("confirmDeparture").hidden=!canDepart;
+    if(canDepart) $("confirmDeparture").textContent=stationLabel(STATIONS[start].name)+"에서 방금 출발 · 시간으로 추정";
     const nextLeg=leg&&plan[stage+1];
     const boarding=leg&&(preview||d===leg.dir)&&(lookup||waiting||curIdx===leg.start);
     $("tripLine").dataset.badge=/^\d$/.test(activeLine().badge)?activeLine().badge:"";
@@ -543,6 +757,7 @@
       target===dest?(moving?"다음 역에서 내려요":"내릴 역에 도착했어요"):moving?"다음 역":"이번 역";
     $("stationTitle").textContent=locating?"위치 찾는 중":short(name);
     $("rail").hidden=locating;
+    if(!lookup&&estimatedArrival) $("phase").textContent=target===dest?"내릴 역 도착 추정 · 확인해 주세요":"추정 도착 · 확인해 주세요";
     $("behind").textContent=near(back);
     $("onward").textContent=near(d)?near(d)+" →":"";
     $("stops").hidden=!progress;
@@ -561,7 +776,7 @@
     }
     $("pointer").hidden=!pointing;
     $("compassNotice").hidden=waiting||pointing||!info.side;
-    $("compassMessage").textContent=noBearing?"진입 구간의 방위를 알 수 없어요.":checking?"나침반 연결 중":$("tiltStatus").textContent;
+    $("compassMessage").textContent=uncertain?boundText(d)+" 기준 · 방면을 확인해 주세요":noBearing?"진입 구간의 방위를 알 수 없어요.":checking?"나침반 연결 중":$("tiltStatus").textContent;
     $("retryCompass").hidden=checking||noBearing;
     $("compassAction").textContent="나침반 다시 켜기";
     $("diagram").hidden=locating;
@@ -573,6 +788,12 @@
     $("note").textContent=lookup?"도착역 진입 방향을 기준으로 추정한 방위예요.":waiting?"위치 찾는 중 · 지하에서는 확인이 늦어질 수 있어요.":progress?
       (moving?"다음 역 ":"현재 역 ")+stationLabel(STATIONS[target].name)+" · "+remaining+"정거장 남음":
       dest>=0&&remaining<0?"목적지와 방면이 달라요.":$("heroSource").textContent;
+    if(track&&pointing){
+      const basis=lookup?"선택한 역의 선로 방향":moving?"GPS 위치와 곡선 선로":"정차역의 선로 방향";
+      $("note").textContent=(progress?(moving?"다음 역 ":"현재 역 ")+stationLabel(STATIONS[target].name)+"\n":"")+basis+"으로 추정했어요. 실제 문도 확인하세요.";
+    }else if(track&&state==="ESTIMATING"&&!lookup){
+      $("note").textContent=stationLabel(STATIONS[nextIdx].name)+"까지 역간 시간으로 추정 중이에요.\n실제 도착은 차내 안내를 확인하세요.";
+    }
     $("changeBound").hidden=lookup?byStations||directions.length<2:waiting||loop();
     $("changeBound").textContent=boundText(back)+(lookup?" 보기":"으로 변경");
     $("fallback").hidden=lookup;
@@ -581,7 +802,6 @@
     $("reportBar").hidden=lookup||waiting||!activeLine().supported;
   }
   function begin(index=0){
-    $("installTip").style.display="none";
     if(byStations){
       if(!plan[index]) return;
       resume=0;
@@ -624,6 +844,17 @@
     }
     finish();
   };
+  $("confirmDeparture").onclick=()=>{
+    if(!autoTracking||lookup||!incheonTrack()||$("confirmDeparture").hidden) return;
+    if(state==="IDLE"&&byStations) curIdx=plan[stage].start;
+    else if(state!=="AT_STATION") return;
+    cancelEstimate();
+    resetFusionState();
+    moveTicks=stopTicks=0;
+    approachingKey="";
+    bannerMoving("직접 확인한 출발 시각 기준");
+    if(state==="MOVING") m3_enterEstimating();
+  };
   $("changeBound").onclick=()=>{
     if(!lookup){
       trackedTrainNo=null;
@@ -635,7 +866,7 @@
     if(!compassStarted&&doorInfo(destName,false,bound).side) startCompass();
     render();
   };
-  $("fallback").onclick=()=>{
+  function switchToLookup(){
     if(byStations){finish();modeChoice(true);begin(stage);return;}
     finish();modeChoice(true);
     if(exact()<0) openSearch();
@@ -643,7 +874,274 @@
       if(directions.includes(dir)) bound=dir;
       begin();
     }
-  };
+  }
+  $("fallback").onclick=switchToLookup;
   window.refreshRide=render;
+  const isIOS=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+  window.showLocationHelp=(unavailable=false)=>{
+    const sheet=$("locationSheet");
+    $("locationTitle").textContent=unavailable?"위치를 사용할 수 없어요":"위치 권한이 필요해요";
+    const steps=$("locationSteps");
+    const safari=isIOS&&/Safari/i.test(navigator.userAgent)&&!/KAKAOTALK|CriOS|FxiOS|EdgiOS/i.test(navigator.userAgent);
+    const instructions=safari?[
+      "Safari 주소창의 페이지 메뉴 → 더 보기(…) → 이 웹사이트 설정에서 ‘위치’를 ‘허용’으로 바꿔 주세요.",
+      "계속 차단되면 설정 → 개인정보 보호 및 보안 → 위치 서비스에서 Safari 웹 사이트의 위치 접근을 허용해 주세요."
+    ]:isIOS?["설정 → 개인정보 보호 및 보안 → 위치 서비스에서 현재 앱에 위치 접근을 허용해 주세요."]:
+      ["기기의 위치 서비스를 켜고 브라우저 사이트 설정에서 위치 접근을 허용해 주세요."];
+    steps.replaceChildren();
+    for(const text of instructions){
+      const p=document.createElement("p");
+      p.textContent=text;
+      steps.append(p);
+    }
+    if(!sheet.open) sheet.showModal();
+  };
+  $("retryLocation").onclick=()=>{
+    $("locationSheet").close();
+    begin(byStations?stage:0);
+  };
+  $("withoutLocation").onclick=()=>{
+    $("locationSheet").close();
+    switchToLookup();
+  };
   historyList();render();
+  // Keep only navigation depth in history. Forward navigation must never restart GPS.
+  function enableBackNavigation(){
+    const session=Date.now();
+    const nav=window.history;
+    let depth=0,rewinding=false;
+    function layers(){
+      const stack=[];
+      if(!byStations) stack.push(()=>$("entryMode").click());
+      if(!$("journey").hidden) stack.push(()=>$("finish").click());
+      for(const sheet of sheets){
+        if(!sheet.open) continue;
+        stack.push(()=>sheet.close());
+        if(sheet===$("guide")&&!$("guideTry").hidden) stack.push(showGuideIntro);
+        if(sheet===lineSheet&&!$("lineBack").hidden) stack.push(()=>$("lineBack").click());
+        if(sheet===$("searchSheet")&&!$("stationBack").hidden) stack.push(()=>$("stationBack").click());
+      }
+      return stack;
+    }
+    function back(){
+      layers().at(-1)?.();
+    }
+    function sync(){
+      $("pageBack").hidden=byStations&&$("journey").hidden;
+      if(rewinding) return;
+      const target=layers().length;
+      if(target<depth){
+        rewinding=true;
+        nav.go(target-depth);
+        return;
+      }
+      while(depth<target){
+        nav.pushState({rideSession:session,depth:depth+1},"");
+        depth++;
+      }
+    }
+    window.addEventListener("popstate",event=>{
+      const next=event.state?.rideSession===session?event.state.depth:0;
+      if(!rewinding&&next<depth){
+        const stack=layers();
+        while(stack.length>next) stack.pop()();
+      }
+      depth=next;
+      rewinding=false;
+      sync();
+    });
+    $("pageBack").onclick=back;
+    const observer=new MutationObserver(sync);
+    for(const sheet of sheets){
+      observer.observe(sheet,{attributes:true,attributeFilter:["open"]});
+      // Android and Escape can cancel a modal before popstate fires.
+      sheet.addEventListener("cancel",event=>{event.preventDefault();back()});
+    }
+    for(const id of ["journey","lineFields","stationBack","lineBack","guideTry"]){
+      observer.observe($(id),{attributes:true,attributeFilter:["hidden"]});
+    }
+    // Home-screen web apps may lack Safari's native edge gesture.
+    if(navigator.standalone){
+      let start;
+      document.addEventListener("touchstart",event=>{
+        const touch=event.touches[0];
+        start=event.touches.length===1&&touch.clientX<28?touch:null;
+      },{passive:true});
+      document.addEventListener("touchcancel",()=>{start=null});
+      document.addEventListener("touchend",event=>{
+        if(!start) return;
+        const end=event.changedTouches[0];
+        const dx=end.clientX-start.clientX,dy=end.clientY-start.clientY;
+        start=null;
+        if(dx>72&&dx>2*Math.abs(dy)) back();
+      },{passive:true});
+    }
+    sync();
+  }
+  enableBackNavigation();
+  async function copySiteLink(input,status){
+    try{
+      await navigator.clipboard.writeText(location.href);
+      input.hidden=true;
+      status.textContent="링크를 복사했어요.";
+    }catch{
+      input.value=location.href;
+      input.hidden=false;
+      input.focus();
+      input.select();
+      status.textContent="주소를 길게 눌러 복사해 주세요.";
+    }
+  }
+  function setupInstall(){
+    const buttons=document.querySelectorAll("[data-install]");
+    const standalone=matchMedia("(display-mode: standalone)");
+    const android=/Android/i.test(navigator.userAgent);
+    const kakao=/KAKAOTALK/i.test(navigator.userAgent);
+    const sheet=$("installSheet");
+    let promptEvent=null,installed=false;
+    function syncInstall(){
+      const hide=installed||standalone.matches||navigator.standalone===true;
+      for(const button of buttons) button.hidden=hide||(!isIOS&&!android&&!promptEvent);
+      if(hide&&sheet.open) sheet.close();
+    }
+    function showSteps(){
+      const steps=[];
+      if(kakao) steps.push("아래 링크를 복사해 "+(isIOS?"Safari":"Chrome")+" 주소창에 붙여넣고 열어 주세요.");
+      if(isIOS){
+        steps.push("Safari에서 공유 버튼을 누르세요. 보이지 않으면 주소창의 페이지 메뉴에서 ‘공유’를 선택하세요.",
+          "목록을 아래로 내려 ‘홈 화면에 추가’를 누르세요.",
+          "‘웹 앱으로 열기’가 보이면 켜고 ‘추가’를 누르세요.");
+      }else{
+        steps.push("Chrome 오른쪽 위의 더보기(⋮)를 누르세요.",
+          "‘홈 화면에 추가’ 또는 ‘앱 설치’를 선택하세요.",
+          "화면에 표시되는 ‘설치’ 또는 ‘추가’를 누르세요.");
+      }
+      $("installSteps").replaceChildren(...steps.map(text=>{
+        const li=document.createElement("li");
+        li.textContent=text;
+        return li;
+      }));
+      $("installHint").textContent=isIOS?"목록에 없다면 맨 아래 ‘동작 편집’에서 ‘홈 화면에 추가’를 켜세요.":"설치 메뉴가 없다면 ‘바로가기 만들기’를 선택해도 돼요.";
+      $("installCopy").hidden=!kakao;
+      $("installAddress").hidden=true;
+      $("installStatus").textContent="";
+      sheet.showModal();
+    }
+    $("installCopy").onclick=()=>copySiteLink($("installAddress"),$("installStatus"));
+    window.addEventListener("beforeinstallprompt",event=>{
+      if(!android||kakao) return;
+      event.preventDefault();
+      promptEvent=event;
+      syncInstall();
+    });
+    window.addEventListener("appinstalled",()=>{installed=true;promptEvent=null;syncInstall()});
+    standalone.addEventListener("change",syncInstall);
+    for(const button of buttons) button.onclick=async()=>{
+      if(!promptEvent) return showSteps();
+      const event=promptEvent;
+      promptEvent=null;
+      try{
+        await event.prompt();
+        if((await event.userChoice).outcome==="accepted"){
+          installed=true;
+          syncInstall();
+        }
+      }catch{showSteps()}
+    };
+    syncInstall();
+  }
+  setupInstall();
+  function offerBrowser(){
+    const ua=navigator.userAgent;
+    const android=/Android/i.test(ua);
+    const sheet=$("browserSheet");
+    if(!/KAKAOTALK/i.test(ua)||(!android&&!isIOS)||!sheet.showModal||$("form").hidden) return;
+    try{if(sessionStorage.getItem("browserDismissed")) return}catch{}
+    sheet.onclose=()=>{try{sessionStorage.setItem("browserDismissed","1")}catch{}};
+    $("safariHelp").hidden=android;
+    $("chromeOpen").hidden=!android;
+    if(android){
+      const url=new URL(location.href);
+      $("chromeOpen").href="intent://"+url.host+url.pathname+url.search+
+        "#Intent;scheme=https;package=com.android.chrome;end";
+      $("chromeOpen").onclick=()=>{$("browserHelp").hidden=false};
+      $("browserSteps").textContent="Chrome이 열리지 않으면 카카오톡 메뉴(⋮)에서 ‘다른 브라우저로 열기’를 선택하거나 링크를 복사해 Chrome에 붙여넣으세요.";
+    }else{
+      $("safariHelp").onclick=()=>{
+        const help=$("browserHelp");
+        help.hidden=!help.hidden;
+        $("safariHelp").setAttribute("aria-expanded",!help.hidden);
+      };
+      $("browserSteps").textContent="상단 주소나 더보기(…)를 누르고 ‘다른 브라우저로 열기’를 선택하세요. Safari가 열리지 않으면 링크를 복사해 Safari 주소창에 붙여넣으세요.";
+    }
+    $("copyAddress").onclick=()=>copySiteLink($("manualAddress"),$("copyStatus"));
+    sheet.showModal();
+  }
+  // Practice is deliberately isolated from live position and orientation sensors.
+  const guide=$("guide"),dial=$("guideDial"),angle=$("guideAngle");
+  function showGuideIntro(){
+    $("guideTry").hidden=true;
+    $("guideIntro").hidden=false;
+    $("guideTag").textContent="내리는 문 사용법";
+    $("guideTitle").textContent="어느 쪽 문이 열릴까요?";
+    $("guideAction").textContent="화살표 체험하기";
+    $("guideSkip").textContent="건너뛰기";
+    guide.scrollTop=0;
+  }
+  function openGuide(){
+    if($("browserSheet").open) $("browserSheet").close();
+    showGuideIntro();
+    guide.showModal();
+  }
+  function turnGuide(){
+    const delta=90-Number(angle.value);
+    const done=delta<=ALIGN_THRESHOLD;
+    $("guideArrow").style.transform="rotate("+delta+"deg)";
+    $("guideDemo").classList.toggle("done",done);
+    $("guideTitle").textContent=done?"방향이 맞았어요!":"화살표를 위로 맞춰 보세요";
+    $("guideExplanation").textContent=done?"실제 안내에서는 휴대폰을 돌려 맞춰요.":"연습용 슬라이더를 오른쪽으로 밀어 보세요.";
+    $("guideAction").textContent=done?"시작하기":"자동으로 맞춰 보기";
+    $("guideSkip").textContent=done?"다시 체험하기":"건너뛰기";
+    const hint=$("guideHint");
+    if(hint.dataset.done!==String(done)){
+      hint.dataset.done=String(done);
+      hint.innerHTML=done?"지금 바라보는 쪽이<b>문 방향이에요</b>":"오른쪽으로 돌려 보세요 →";
+    }
+  }
+  function practice(){
+    $("guideIntro").hidden=true;
+    $("guideTry").hidden=false;
+    $("guideTag").textContent="화살표 체험";
+    angle.value=0;
+    turnGuide();
+    guide.scrollTop=0;
+  }
+  function dragGuide(event){
+    const box=dial.getBoundingClientRect();
+    const direction=Math.atan2(event.clientX-box.left-box.width/2,box.top+box.height/2-event.clientY)*180/Math.PI;
+    if(direction>=-15){
+      angle.value=90-Math.max(0,direction);
+      turnGuide();
+    }
+  }
+  $("guideTicks").innerHTML=Array.from({length:36},(_,i)=>
+    '<path d="M72 6v'+(i%3?3:6)+'" stroke="var(--edge)" stroke-width="1.6" transform="rotate('+i*10+' 72 72)"/>').join("");
+  dial.onpointerdown=e=>{dial.setPointerCapture(e.pointerId);dragGuide(e)};
+  dial.onpointermove=e=>{if(dial.hasPointerCapture(e.pointerId)) dragGuide(e)};
+  angle.oninput=turnGuide;
+  $("guideAction").onclick=()=>{
+    if($("guideTry").hidden) practice();
+    else if($("guideDemo").classList.contains("done")) guide.close();
+    else {angle.value=90;turnGuide()}
+  };
+  $("guideSkip").onclick=()=>{
+    if(!$("guideTry").hidden&&$("guideDemo").classList.contains("done")) practice();
+    else guide.close();
+  };
+  for(const button of document.querySelectorAll("[data-guide]")) button.onclick=openGuide;
+  guide.onclose=()=>save("guideSeen",true);
+  offerBrowser();
+  if(guide.showModal&&!/KAKAOTALK/i.test(navigator.userAgent)&&!read("guideSeen",false)&&!document.querySelector("dialog[open]")&&!$("form").hidden){
+    openGuide();
+  }
 })();

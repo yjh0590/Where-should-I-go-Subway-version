@@ -2,10 +2,10 @@
 const fs=require("node:fs"),vm=require("node:vm"),path=require("node:path");
 const assert=require("node:assert/strict");
 const read=f=>fs.readFileSync(path.join(__dirname,"..",f),"utf8");
-const {calendar,classify}=vm.runInNewContext(read("seoul-weather.js")+";seoulWeather");
+const {calendar,classify,cities,nearest}=vm.runInNewContext(read("seoul-weather.js")+";seoulWeather");
 const draw=vm.runInNewContext(read("landscape.js")+";drawLandscape");
-const colors=[...read("index.html").matchAll(/badge:"[^"]+",color:"(#[A-Fa-f0-9]{6})"/g)].map(m=>m[1]);
-assert.equal(colors.length,24);
+const colors=[...(read("index.html")+read("data/national.js")).matchAll(/badge:"[^"]+",color:"(#[A-Fa-f0-9]{6})"/g)].map(m=>m[1]);
+assert.equal(colors.length,37);
 for(let month=0;month<12;month++){
   for(let hour=0;hour<24;hour++){
     const stamp=Date.UTC(2026,month,1,hour-9);
@@ -24,17 +24,23 @@ assert.equal(classify({...after,current:{...after.current,precipitation:1}}),2);
 after.hourly.time=[0];
 assert.equal(classify(after),0);
 assert.throws(()=>classify({current:{}}));
+let total=0;
+for(const [place,center] of Object.entries(cities)){
+assert.equal(nearest(...center),place);
 const scenes=new Set();
 for(let s=0;s<4;s++)for(let t=0;t<4;t++)for(let w=0;w<6;w++){
-  const {svg}=draw(s,t,w);
+  const {svg}=draw(s,t,w,undefined,undefined,place);
   assert(!/undefined|NaN/.test(svg));
   scenes.add(svg);
   for(const color of colors){
-    const preview=draw(s,t,w,color).svg;
+    const preview=draw(s,t,w,color,undefined,place).svg;
     assert.equal(preview===svg.replaceAll("var(--line)",color),true);
     assert(preview.includes('stroke="'+color+'"')&&preview.includes('fill="'+color+'"'));
   }
 }
 assert.equal(scenes.size,96);
+total+=scenes.size;
+}
+assert.equal(new Set(Object.keys(cities).map(place=>draw(0,1,0,undefined,undefined,place).svg)).size,7);
 for(const file of ["landscape.js","seoul-weather.js"])assert(read("sw.js").includes('"./'+file+'"'));
-console.log("KST, weather, 96 scenes and 2,304 train combinations passed");
+console.log("KST, weather,",total,"scenes and",total*colors.length,"train combinations passed");
