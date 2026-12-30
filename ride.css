@@ -343,8 +343,10 @@ body.night{--wash:color-mix(in srgb,var(--line) 12%,var(--paper))}
 
 #scene{position:relative}
 #feedbackOpen{position:absolute;top:0;right:28px;display:flex;align-items:center;gap:5px;padding:0 11px;height:36px;border-radius:22px;border:1.5px solid currentColor;color:inherit;background:color-mix(in srgb,currentColor 5%,transparent);font-size:13px;font-weight:650}
+#feedbackOpen{color:#a23740;background:#fff1efdb;border-color:#d36c70}
+body:is(.night,[data-sky=night]) #feedbackOpen{color:#ffb4ae;background:#492837a6;border-color:#ef918e}
 #feedbackOpen svg{width:16px;height:16px}
-#feedbackOpen:hover,#feedbackOpen:active{background:color-mix(in srgb,currentColor 14%,transparent)}
+#feedbackOpen:is(:hover,:active){box-shadow:inset 0 0 0 20px #ed65651a}
 @media(max-width:380px){#feedbackOpen{right:16px}}
 @media(max-height:720px){#scene h2{padding-top:12px}}
 #feedbackSheet{max-height:90dvh;overflow:auto;color:var(--ink);background:var(--paper);padding:20px}
