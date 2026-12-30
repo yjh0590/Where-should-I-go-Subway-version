@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>내리는 문 · 첫 방문 안내 시안</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="../ride.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}body{--line:#00a84d;--day-accent:#007442;--solid:#007442;--on-solid:white}
+.app{margin:auto}.topbar #help{width:38px}.app #skyWeather{font-size:14px}
+#guide{margin:auto auto 0;padding:12px 24px calc(12px + env(safe-area-inset-bottom));width:min(100%,460px);max-width:none;max-height:96dvh;border-radius:28px 28px 0 0;word-break:keep-all}
+#guide::backdrop{background:rgba(8,29,50,.36)}
+#guide:before{content:"";display:block;width:38px;height:4px;border-radius:5px;background:#dbe2ea;margin:0 auto 12px}
+.head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.head span{color:var(--action);font-weight:740;font-size:14px;display:flex;gap:7px;align-items:center}
+.head img{border-radius:8px}
+#guide .x{color:#61758a;border-radius:50%;width:35px;height:35px;background:var(--soft);font-size:23px}
+#guide h2{font-size:clamp(22px,6.6vw,28px);font-weight:790;letter-spacing:-.045em;line-height:1.26;margin:10px 0 0}
+ol{list-style:none;position:relative;margin:26px 0}
+ol:before{content:"";position:absolute;left:22px;top:16px;bottom:16px;border-left:2px dashed #b8ddcc}
+li{display:flex;align-items:center;gap:14px;position:relative}li+li{margin-top:22px}
+li svg{flex:none;color:var(--action);padding:11px;border-radius:16px;background:#e9f7f0;outline:4px solid white}
+li b{font-size:17px;letter-spacing:-.035em;display:block;margin-bottom:4px}
+p{font-size:14.5px;color:var(--muted);line-height:1.45;letter-spacing:-.02em}
+#guide .primary{font-size:17px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:9px}
+#guide .skip{display:block;width:100%;height:46px;margin-top:3px;font-weight:600;color:var(--muted);font-size:15px}
+.demo{background:var(--wash);border-radius:20px;padding:16px 12px 12px;text-align:center;margin:18px 0}
+.dial{width:144px;height:144px;margin:0 auto 12px;position:relative;border:2px solid #d1e3de;border-radius:50%;background:white;display:grid;place-items:center;touch-action:none;cursor:grab}
+.dial svg{position:absolute;inset:0;width:100%;height:100%}
+#arrow{transition:transform .12s}
+#hint{min-height:60px;border-radius:13px;display:grid;align-content:center;justify-items:center;font-size:16px;font-weight:650;line-height:1.3}
+#hint b{font-size:23px;letter-spacing:-.04em}
+.done #hint{background:var(--action);color:white}
+.done .dial{border-color:var(--action);box-shadow:0 0 0 5px #b9e6cb}
+.done #arc{display:none}
+#try p{margin-top:7px}
+input[type=range]{accent-color:var(--action);width:100%;display:block;cursor:grab;margin:4px 0;height:26px}
+.controls{display:flex;gap:12px;align-items:center;padding:0 7px;color:var(--muted);font-size:14px;font-weight:650;white-space:nowrap}
+#guide[open]{animation:up .25s ease-out}
+@keyframes up{from{transform:translateY(35%);opacity:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:350px){#guide{padding-inline:17px}li{gap:10px}.app #skyWeather{padding:0 2px;font-size:13px}.topbar{padding-inline:14px}}
+@media(max-height:730px){ol{margin-block:16px}li+li{margin-top:14px}.dial{width:112px;height:112px}.demo{margin:11px 0;padding:12px}.head img{width:22px;height:22px}}
+</style></head><body class="themed">
+<div class="app">
+  <div class="topbar">
+    <button id="pageBack" hidden aria-label="이전 화면으로"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button>
+    <h1>내리는 문<span>.</span></h1>
+    <button id="skyWeather" aria-haspopup="dialog" aria-controls="skySheet">서울 · 맑음</button>
+    <button id="help" aria-label="사용법 다시 보기" aria-haspopup="dialog"><svg width="23" height="23" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 3.6 2.3c-1 .5-1.2.8-1.2 2M12 16h.01"/></svg></button><button id="prefs" aria-label="설정"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 7h5m4 0h9M3 17h10m4 0h4"/><circle cx="10" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg></button>
+  </div>
+  <main id="ride">
+    <div id="scene">
+      <h2>이번 역은<br>어느 쪽 문이 열릴까요?</h2>
+      <button id="skyline" aria-label="열차 출발시키기"></button>
+    </div>
+    <div id="form">
+      <div class="tabs" role="group" aria-label="안내 방식">
+        <button id="autoMode" aria-pressed="true"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10 21 3l-7 18-3-8z"/></svg>실시간 안내</button>
+        <button id="manualMode" aria-pressed="false"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>직접 조회</button>
+      </div>
+      <div id="endpoints" class="fields">
+        <button class="field" id="originPick" aria-haspopup="dialog"><span>출발역</span><strong id="originName">어디서 타세요?</strong></button>
+        <button class="field" id="arrivalPick" aria-haspopup="dialog"><span>도착역</span><strong id="arrivalName">어디서 내리세요?</strong></button>
+        <button id="swapStops" aria-label="출발역과 도착역 바꾸기"><svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="M7 20V4L3 8m14-4v16l4-4"/></svg></button>
+      </div>
+
+<p id="explain">출발역과 도착역을 고르면 노선과 방면을 찾아드려요.</p>
+<button class="primary" disabled>실시간 안내 시작</button>
+<button id="entryMode">노선 직접 선택</button>
+<p style="text-align:center;margin-top:30px">사용법 시안 · 상단의 ?를 눌러 다시 보기</p>
+</div></main>
+<dialog id="guide" aria-labelledby="title">
+<div class="head"><span><img src="../icon-192.png" width="26" height="26" alt=""><span id="tag">내리는 문 사용법</span></span><button class="x" aria-label="닫기" id="close">×</button></div>
+<h2 id="title" tabindex="-1" autofocus style="outline:none">어느 쪽 문이 열릴까요?</h2>
+<section id="intro"><ol>
+<li><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="6" r="3"/><circle cx="19" cy="18" r="3"/><path d="M8 6h9a3 3 0 0 1 0 6H7a3 3 0 0 0 0 6h9"/></svg><div><b>출발역과 도착역을 골라요</b><p>탈 노선과 환승역을 찾아드려요.</p></div></li>
+<li><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 11 21 3l-8 18-2.5-7.5Z"/></svg><div><b>실시간 안내를 시작해요</b><p>위치와 방향 센서 사용을 허용해 주세요.</p></div></li>
+<li><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 17V7m-4 4 4-4 4 4"/></svg><div><b>화살표가 위를 향하면</b><p>휴대폰 앞쪽이 예상 하차 문 방향이에요.</p></div></li>
+</ol></section>
+<section id="try" hidden><p id="explanation">연습용 슬라이더를 오른쪽으로 밀어 보세요.</p>
+<div class="demo" id="demo">
+<div class="dial" id="dial">
+<svg viewBox="0 0 144 144" aria-hidden="true"><g id="ticks"></g>
+<path d="M67 5h10l-5 8Z" fill="#008045"/>
+<g id="arc" stroke="#76bba0" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M127 71A55 55 0 0 0 83 18" stroke-dasharray="3 6"/><path d="M89 13l-7 5 5 7"/></g></svg>
+<svg id="arrow" viewBox="0 0 144 144" aria-hidden="true"><path d="M72 24 103 68H84V113H60V68H41Z" fill="#007442"/></svg></div>
+<div class="controls">왼쪽<input type="range" aria-label="휴대폰 돌리기 연습" id="angle" min="-90" max="90" value="0" step="5">오른쪽</div>
+<div id="hint" role="status"></div></div></section>
+<button id="action" class="primary">화살표 체험하기</button>
+<button id="skip" class="skip">건너뛰기</button>
+</dialog></div>
+<script src="../landscape.js"></script>
+<script>
+const el=id=>document.getElementById(id);
+const bg=drawLandscape(0,1,0,undefined,undefined,'서울');
+document.body.style.setProperty('--sky',bg.sky);
+el('skyline').innerHTML=bg.svg;
+const sheet=el('guide'),angle=el('angle');
+el('ticks').innerHTML=Array.from({length:36},(_,i)=>'<path d="M72 6v'+(i%3?3:6)+'" stroke="#c4d7d4" stroke-width="1.6" transform="rotate('+i*10+' 72 72)"/>').join('');
+let stage=0;
+function render(){
+ const done=stage===2;
+ el('intro').hidden=!!stage;
+ el('try').hidden=!stage;
+ el('tag').textContent=stage?'화살표 체험':'내리는 문 사용법';
+ el('title').textContent=['어느 쪽 문이 열릴까요?','화살표를 위로 맞춰 보세요','방향이 맞았어요!'][stage];
+ el('action').textContent=['화살표 체험하기','자동으로 맞춰 보기','시작하기'][stage];
+ el('skip').textContent=done?'다시 체험하기':'건너뛰기';
+ el('demo').classList.toggle('done',done);
+ el('hint').innerHTML=done?'지금 바라보는 쪽이<b>문 방향이에요</b>':'오른쪽으로 돌려 보세요 →';
+ el('explanation').textContent=done?'실제 안내에서는 휴대폰을 돌려 맞춰요.':'연습용 슬라이더를 오른쪽으로 밀어 보세요.';
+}
+function turn(){
+ const delta=90-Number(angle.value);
+ el('arrow').style.transform='rotate('+delta+'deg)';
+ const next=delta<=15?2:1;
+ if(stage!==next){stage=next;render()}
+}
+function practice(){angle.value=0;turn()}
+angle.oninput=turn;
+function drag(e){
+ const box=el('dial').getBoundingClientRect();
+ const a=Math.atan2(e.clientX-box.left-box.width/2,box.top+box.height/2-e.clientY)*180/Math.PI;
+ if(a>=-15){angle.value=90-Math.max(0,a);turn()}
+}
+el('dial').onpointerdown=e=>{e.currentTarget.setPointerCapture(e.pointerId);drag(e)};
+el('dial').onpointermove=e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))drag(e)};
+function openGuide(){stage=0;render();sheet.showModal()}
+el('action').onclick=()=>{if(!stage)practice();else if(stage===1){angle.value=90;turn()}else sheet.close()};
+el('skip').onclick=()=>stage===2?practice():sheet.close();
+el('close').onclick=()=>sheet.close();
+el('help').onclick=openGuide;
+sheet.onclose=()=>{try{localStorage.setItem('guidePreviewSeen','1')}catch{}};
+let seen=false;
+try{seen=localStorage.getItem('guidePreviewSeen')}catch{}
+if(!seen||location.hash==='#preview')openGuide();
+</script></body></html>
