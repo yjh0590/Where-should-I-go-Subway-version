@@ -13,7 +13,7 @@ p{white-space:pre-wrap;overflow-wrap:anywhere}small{color:#506479}img{max-width:
 <form><input aria-label="관리자 비밀번호" type="password" placeholder="관리자 비밀번호" autocomplete="current-password" required><button>로그인</button></form>
 <div role="alert" id="error"></div>
 <main hidden><button id="refresh">새로고침</button><button id="logout">로그아웃</button><p id="stats"></p><section></section><button id="more">더 보기</button></main>
-<script src="../config.js"></script>
+<script src="../config.js?v=40"></script>
 <script>
 (()=>{
   const $=s=>document.querySelector(s),list=$("section"),error=$("#error");
@@ -23,6 +23,7 @@ p{white-space:pre-wrap;overflow-wrap:anywhere}small{color:#506479}img{max-width:
     const current=session;
     error.textContent="";
     try{
+      if(!window.FEEDBACK_API_BASE_URL)throw Error();
       const res=await fetch(window.FEEDBACK_API_BASE_URL+"/"+path,{
         method:"POST",cache:"no-store",redirect:"error",
         headers:{"Content-Type":"application/json",Authorization:"Bearer "+key},body:JSON.stringify(data)

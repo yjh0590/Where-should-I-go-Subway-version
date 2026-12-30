@@ -1,6 +1,6 @@
 // 내리는 문 — 4단계 API 연결용 오프라인 캐시
 // 화면·데이터 파일을 바꿔 배포할 때마다 버전을 올려야 사용자 기기의 오래된 캐시가 교체됩니다.
-const CACHE = "naerineun-mun-ride-v39";
+const CACHE = "naerineun-mun-ride-v40";
 const APP_ASSETS = [
   "./",
   "./index.html",
@@ -13,6 +13,7 @@ const APP_ASSETS = [
   "./seoul-weather.js",
   "./planner.js",
   "./config.js",
+  "./config.js?v=40",
   "./data/stations-seoul.js",
   "./data/metro.js",
   "./data/national.js",

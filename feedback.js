@@ -35,6 +35,7 @@
   form.onsubmit=async e=>{
     e.preventDefault();
     if(send.disabled)return;
+    if(!window.FEEDBACK_API_BASE_URL){error.textContent="페이지를 새로고침한 뒤 다시 시도해 주세요.";return}
     const message=fields.message.value.trim();
     if(!message){error.textContent="의견을 입력해 주세요.";return}
     const payload={message,category:fields.category.value,rating:Number(fields.rating.value),device:fields.device.checked?device():""};
