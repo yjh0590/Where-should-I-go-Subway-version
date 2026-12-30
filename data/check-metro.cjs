@@ -6,7 +6,9 @@ const assert = require('node:assert/strict');
 const root = path.join(__dirname, '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const html = read('index.html');
-const ctx = vm.createContext({window:{}});
+const ctx = vm.createContext({window:{},Date:class extends Date {
+  static now(){return Date.parse(process.argv.includes("--extended")?"2026-12-31T06:00:00+09:00":"2026-12-30T23:59:00+09:00")}
+}});
 for (const [,file] of html.matchAll(/<script src="(data\/[^"]+)"/g)){
   assert(read('sw.js').includes('"./'+file+'"'), 'Offline cache missing '+file);
   vm.runInContext(read(file), ctx);
@@ -21,13 +23,15 @@ for (const [id,line] of Object.entries(catalog)){
     count++;
     for(const [i,s] of route.stations.entries()){
       assert(s.name&&!routeNames.has(s.name),id+' '+s.name);
-      assert(s.lat>36.5&&s.lat<38.3&&s.lng>126.3&&s.lng<128,id+' '+s.name);
+      const bounds={부산:[34.99,35.7,128.85,129.42],대구:[35.75,36.2,128.28,128.86],대전:[36.3,36.41,127.29,127.47],광주:[35.10,35.18,126.75,126.96]};
+      const [south,north,west,east]=bounds[line.region]||[36.5,38.3,126.3,128];
+      assert(s.lat>south&&s.lat<north&&s.lng>west&&s.lng<east,id+' '+s.name);
       routeNames.add(s.name);
       names.add(s.name);
       if (!i) continue;
       const prev = route.stations[i-1];
       const dist=Math.hypot((s.lat-prev.lat)*111,(s.lng-prev.lng)*88);
-      assert(dist>0.25&&dist<13,id+' '+prev.name+'-'+s.name+' '+dist);
+      assert(dist>0.25&&dist<(id==="DAEGYEONG"?18:13),id+' '+prev.name+'-'+s.name+' '+dist);
     }
   }
   const doorNames = Object.keys(line.doors);
@@ -86,9 +90,23 @@ assert(hubs.get('이수').lines.size===2);
 assert(plans('양평@GYEONGUI','양평@L5')[0].length>1);
 assert(plans('신촌@L2','신촌@GYEONGUI')[0].length>1);
 assert(plans('운정중앙','동탄')[0].length>1);
+assert.equal(plans('시청','부산:시청').length,0);
+assert.equal(plans('부산:서면','부산:해운대')[0][0].route.id,'B2');
+assert.equal(plans('부산:좌천','부산:좌천@DONGHAE')[0].length,2);
+assert.equal(plans('부산:동래','부산:동래@DONGHAE')[0].length,2);
+assert.equal(plans('대구:구미','대구:반월당')[0].length,2);
+assert.equal(plans('대구:신매','대구:반월당')[0][0].route.id,'DG2');
+assert.equal(catalog.B1.doors['서면'].up,'right');
+assert.equal(catalog.B2.doors['서면'].up,'left');
+assert.equal(catalog.DG2.doors['반월당'].up,'left');
+assert.equal(!!catalog.YANGSAN,process.argv.includes("--extended"));
+assert.equal(hubs.has('부산:북울산'),!!catalog.YANGSAN);
+assert.equal(hubs.has('부산:양산중앙'),!!catalog.YANGSAN);
+if(catalog.YANGSAN) assert.equal(plans('부산:북정','부산:양산')[0][0].end,4);
 for(const hub of hubs.values()){
-  if(hub.name==='서울역') continue;
-  const legs=find(hubs.get('서울역'),hub)[0];
+  const start={'수도권':'서울역','부산':'부산:서면','대구':'대구:반월당','대전':'대전:대전역','광주':'광주:상무'}[hub.region];
+  if(hub.key===start) continue;
+  const legs=find(hubs.get(start),hub)[0];
   assert(legs?.length,hub.label);
   for(const leg of legs){
     const n=leg.route.stations.length;

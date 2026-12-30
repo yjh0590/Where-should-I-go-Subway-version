@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>내리는 문 · 지역별 풍경</title>
+<style>
+@font-face{font-family:Ride;src:url(../fonts/PretendardVariable.woff2)}
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6f8;color:#112b40;font-family:Ride,sans-serif;letter-spacing:-.03em}
+main{max-width:1040px;margin:auto;display:grid;grid-template-columns:1fr 1fr;gap:24px;padding:32px}
+header{display:flex;align-items:flex-start;justify-content:center;flex-direction:column;padding:0 5%}
+b{font-size:20px;color:#007546}
+h1{font-size:clamp(30px,4vw,46px);margin:12px 0 26px;letter-spacing:-.055em;line-height:1.15}
+nav{display:flex;gap:8px}
+select{font:inherit;font-weight:650;color:inherit;border:1px solid #cbd7df;border-radius:10px;background:white;padding:9px 13px}
+figure{margin:0;border-radius:18px;overflow:hidden;background:#fff;box-shadow:0 2px 8px #20354c0a}
+img{width:100%;display:block;aspect-ratio:42/19}
+figcaption{display:flex;align-items:center;gap:11px;padding:15px 18px;font-size:17px;color:#536879}
+strong{font-size:23px;color:#112b40}
+small{margin-left:auto;font-size:15px;font-weight:600}
+small:before{content:'';display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--stripe);margin-right:6px}
+@media(max-width:780px){main{grid-template-columns:1fr;padding:16px;gap:16px}header{padding:10px}figcaption{font-size:14px;padding:13px;gap:8px}strong{font-size:19px}small{font-size:13px}select{padding:8px}h1{margin:8px 0 16px}}
+</style>
+<main>
+<header><b>내리는 문.</b><h1>일곱 도시의 풍경</h1><nav>
+<select aria-label="계절"><option>봄</option><option>여름</option><option>가을</option><option>겨울</option></select>
+<select aria-label="시간"><option>아침</option><option selected>낮</option><option>저녁</option><option>밤</option></select>
+<select aria-label="날씨"><option>맑음</option><option>구름</option><option>비</option><option>눈</option><option>안개</option><option>비 갠 뒤</option></select>
+</nav></header>
+</main>
+<script src="../landscape.js"></script>
+<script>
+const cities=[
+ ['서울','한강과 남산서울타워','2호선','#00A84D'],
+ ['인천','인천대교와 송도','인천 1호선','#7CA8D5'],
+ ['부산','광안대교와 바다','부산 1호선','#F06A00'],
+ ['대구','83타워와 대관람차','대구 3호선','#FFB100'],
+ ['대전','한빛탑과 엑스포다리','대전 1호선','#007448'],
+ ['광주','무등산과 박물관','광주 1호선','#009088'],
+ ['울산','태화강과 대숲','동해선','#0054A6']
+];
+const controls=[...document.querySelectorAll('select')];
+for(const [city,scene,line,color] of cities){
+ const card=document.createElement('figure');
+ card.style.setProperty('--stripe',color);
+ card.innerHTML='<img alt="'+city+' '+scene+'"><figcaption><strong>'+city+'</strong>'+scene+'<small>'+line+'</small></figcaption>';
+ document.querySelector('main').append(card);
+}
+function render(){
+ const conditions=controls.map(c=>c.selectedIndex);
+ document.querySelectorAll('img').forEach((img,i)=>{
+  const [city,,,color]=cities[i];
+  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(drawLandscape(...conditions,color,null,city).svg);
+ });
+}
+document.querySelector('nav').onchange=render;
+render();
+</script>
+</html>

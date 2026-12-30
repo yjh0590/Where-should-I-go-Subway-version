@@ -515,8 +515,9 @@
     </div>
   </dialog>
   <dialog id="skySheet" aria-labelledby="skyTitle">
-    <div class="sheetTop"><h2 id="skyTitle">대한민국 풍경 미리보기</h2><button aria-label="풍경 닫기" data-close>×</button></div>
+    <div class="sheetTop"><h2 id="skyTitle">풍경 미리보기</h2><button aria-label="풍경 닫기" data-close>×</button></div>
     <img id="skyPreview" width="420" height="190" alt="">
+    <select id="previewCity" aria-label="풍경 지역"></select>
     <div id="skyOptions"></div>
     <div class="skyFoot"><button id="skyReset">현재 풍경으로</button><a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">날씨 제공 Open-Meteo ↗</a></div>
   </dialog>
@@ -531,7 +532,8 @@
   </dialog>
   <dialog id="searchSheet" aria-labelledby="stationHeading"><div class="sheetTop"><button id="stationBack" aria-label="노선 목록으로" hidden>‹</button><h2 id="stationHeading" tabindex="-1">내릴 역</h2><button aria-label="검색 닫기" data-close>×</button></div>
     <p id="searchLine"></p>
-    <input id="query" type="search" autocomplete="off" aria-label="역 검색" placeholder="수도권 전체 역 이름 또는 초성 검색">
+    <input id="query" type="search" autocomplete="off" aria-label="역 검색" placeholder="전국 역 이름 또는 초성 검색">
+    <select id="stationRegion" aria-label="노선 지역"></select>
     <button id="nearby" hidden><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor"/><path d="M12 0v4m0 16v4M0 12h4m16 0h4"/></svg><span>내 주변 역 찾기</span></button>
     <p id="nearStatus" role="status" hidden></p>
     <div id="stationLines" class="lineChoices" hidden></div>
@@ -577,7 +579,7 @@
 
   <div class="line-selector">
     <label for="lineSelect">노선</label>
-    <select id="lineSelect" onchange="selectLine(this.value)" aria-label="수도권 지하철 노선 선택">
+    <select id="lineSelect" onchange="selectLine(this.value)" aria-label="전국 지하철 노선 선택">
       <option value="L1">1호선</option><option value="L2">2호선</option><option value="L3">3호선</option>
       <option value="L4">4호선</option><option value="L5">5호선</option><option value="L6">6호선</option>
       <option value="L7">7호선</option><option value="L8">8호선</option><option value="L9">9호선</option>
@@ -788,16 +790,19 @@
   </details>
 
   <footer>
-    서울 날씨는 <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a>의 기상 모델 자료를 배경에 맞게 분류했어요. <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a><br>
+    지역 날씨는 <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a>의 도시별 기상 모델 자료를 사용해요. <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a><br>
     ※ 문 방향은 대부분 승강장 구조로 추정한 값이에요. 화살표도 추정이니 실제 문을 꼭 확인하세요.<br>
     출처: <a href="https://data.seoul.go.kr/dataList/OA-21232/S/1/datasetView.do" target="_blank" rel="noopener">서울시 역사마스터 정보</a> · <a href="https://data.seoul.go.kr/dataList/OA-13305/S/1/datasetView.do" target="_blank" rel="noopener">서울교통공사 역사심도정보</a> (공공누리 제1유형) · <a href="https://data.kric.go.kr/" target="_blank" rel="noopener">국가철도공단 철도데이터포털</a>
     · <a href="https://ko.wikipedia.org/wiki/수도권_전철" target="_blank" rel="noopener">한국어 위키백과 역별 승강장 정보</a>
+    · <a href="https://github.com/myyrakle/datasets/tree/master/stations-kr/20260429" target="_blank" rel="noopener">전국 역 좌표</a>
+    · <a href="https://data.humetro.busan.kr/homepage/cyberstation/map.do" target="_blank" rel="noopener">부산교통공사</a>
   </footer>
 </div>
 
 <script src="config.js"></script>
 <script src="data/stations-seoul.js"></script>
 <script src="data/metro.js"></script>
+<script src="data/national.js"></script>
 <script src="data/metro-platforms.js"></script>
 <script src="data/platform-types-seoul.js"></script>
 <script src="data/door-overrides.js"></script>
@@ -941,6 +946,15 @@ function installMetroRoutes({points,lines}){
   }
 }
 if(window.METRO_EXTENSIONS) installMetroRoutes(window.METRO_EXTENSIONS);
+for(const [id,line] of Object.entries(window.NATIONAL_LINES)){
+  const doors={};
+  const stations=line.stops.map(([name,lat,lng,side],index)=>{
+    if(side) doors[name]={down:side,up:side,derived:true};
+    return {id:id+"-"+index,name,lat,lng};
+  });
+  const route={id:id+"-0",name:stations[0].name+" ↔ "+stations.at(-1).name,stations};
+  LINE_CATALOG[id]={...line,supported:true,apiSupported:false,routes:[route],stations,doors};
+}
 let activeLineId="ICN1";
 let STATIONS=INCHEON_LINE_1_STATIONS;
 let DOOR_DIRECTIONS=INCHEON_LINE_1_DOORS;
@@ -1274,7 +1288,7 @@ function renderUnsupportedLine(){
   $("doorHero").className="door-hero checking";
   $("heroState").textContent="문 방향 데이터 준비 중";
   $("heroDirection").textContent=line.name;
-  $("heroStation").textContent="수도권 노선 · 공식 데이터 검증 전";
+  $("heroStation").textContent="공식 데이터 검증 전";
   $("heroSource").textContent="추적 사용 불가";
   $("heroArrowWrap").style.transform="rotate(0deg)";
   $("needleWrap").style.transform="rotate(0deg)";

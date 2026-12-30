@@ -127,7 +127,7 @@ function decorations(s,t,w,c,x,y){
 }
 
 // A fixed seed keeps buildings and reflections in place as the light changes.
-function landscape(s,t,w,stripe="var(--line)",skyFill="var(--sky)"){
+function landscape(s,t,w,stripe="var(--line)",skyFill="var(--sky)",place="서울"){
   const phase=["dawn","day","sunset","night"][t];
   const base={
     dawn:['#e4e5ff','#ffdfbd','#c2badb','#a596c2','#817da7','#555883','#c4beda','#656993','#4c5477','#877fa2','#ff987c','#ffe5a8'],
@@ -155,6 +155,71 @@ function landscape(s,t,w,stripe="var(--line)",skyFill="var(--sky)"){
   }
   const x={dawn:94,day:325,sunset:307,night:338}[phase],y={dawn:58,day:27,sunset:53,night:23}[phase];
   const {air,side,front,mist,ripples,farSide}=decorations(s,t,w,colors,x,y);
+  function landmark(place){
+    const lamps=lit?orb:light;
+    const ink=near;
+    const span=(x0,x1,top)=>`
+      <path d="M0 90Q${x0*.7} 78 ${x0} ${top} Q${(x0+x1)/2} 113 ${x1} ${top} Q${x1+35} 84 420 90M0 91H420" fill="none" stroke="${lamps}" stroke-width="2"/>
+      ${multi(21,j=>{
+        const t=j/20;
+        return '<path d="M'+(x0+t*(x1-x0))+' 90V'+(top+2*(113-top)*t*(1-t))+'" stroke="'+lamps+'" stroke-width=".75"/>';
+      })}
+      ${[x0,x1].map(x=>`<path d="M${x} 98V${top-6}" stroke="${ink}" stroke-width="6"/><circle cx="${x}" cy="${top-6}" r="2" fill="${orb}"/>`).join("")}
+      <path d="M0 93H420" stroke="${ink}" stroke-width="4"/>`;
+    switch(place){
+      case "부산":return span(98,298,41)+`<path d="M330 86l9-46 5 46m5 0 3-60q14 20 11 60" fill="${city}" stroke="${near}" stroke-width="2"/>`;
+      case "인천":return `<g fill="none" stroke="${lamps}" stroke-width="1">${multi(2,i=>multi(13,j=>`<path d="M${105+i*187} ${24+Math.abs(j-6)*3}L${105+i*187+(j-6)*15} 90"/>`))}</g>
+        <path d="M0 92H420M94 99L105 20 116 99M281 99L292 20 303 99" fill="none" stroke="${near}" stroke-width="5"/>
+        <path d="M175 90l7-59 14 14 3 45" fill="${near}"/><path d="M182 33l8 56" stroke="${light}"/>`;
+      case "대구":return `<path d="M62 94Q134 27 200 66T330 95" fill="${hill}"/>
+        <g transform="translate(155 0)" fill="${near}"><path d="M-8 79L-2 33H2L8 79M-10 32L-14 21H14L10 32"/><rect x="-7" y="16" width="14" height="6"/><path d="M0 2V17" stroke="${near}" stroke-width="2"/><path d="M-10 25H10" stroke="${lamps}" stroke-width="4"/></g>
+        <g transform="translate(255 63)" fill="none" stroke="${near}" stroke-width="1.5"><circle r="22"/><path d="M-11 94L0 0 12 94"/>${multi(10,i=>`<g transform="rotate(${36*i})"><path d="M0 0V22"/><circle cy="22" r="3" fill="${lamps}"/></g>`)}</g>`;
+      case "대전":return `<path d="M142 93l5-54h9l7 54" fill="${near}"/><ellipse cx="152" cy="36" rx="22" ry="8" fill="${city}" stroke="${lamps}" stroke-width="3"/><path d="M140 30l12-19 11 19Z" fill="${near}"/>
+        <path d="M38 93Q130 17 232 93" stroke="#df654d" fill="none" stroke-width="6"/>
+        <path d="M172 93Q260 17 373 93" stroke="#4487ca" fill="none" stroke-width="6"/>
+        <path d="M0 94H420" stroke="${near}" stroke-width="5"/>`;
+      case "광주":{
+        const stone=mix(near,far,.52);
+        const columns=[49,44,42,34,29,31,23,22,26,34,36,33,42,45];
+        return `<path fill="${far}" d="M0 88Q70 39 101 46T163 25Q192 9 226 21T294 44Q323 32 420 87V99H0Z"/>
+        <path fill="${mix(hill,city,.46)}" d="M0 98Q55 68 113 56L149 39 169 43 201 24 225 29 272 54Q318 67 346 57L420 98Z"/>
+        <g transform="translate(147 0) skewX(-8)">${columns.map((y,i)=>`
+          <g transform="translate(${i*7} ${y})"><path fill="${stone}" d="M0 1L4 3V38H0Z"/><path fill="${near}" d="M4 3L7 1V38H4Z"/>
+          <path fill="${s===3?light:mix(stone,haze,.55)}" d="M0 1L3-1 7 1 4 3Z"/></g>`).join("")}</g>
+        <path fill="${city}" d="M0 94Q68 67 91 70T159 55L186 50 215 40 264 68 327 52 420 89V97H0Z"/>
+        <path fill="${mix(near,hill,.55)}" d="M0 94Q60 42 126 67T230 66Q300 42 420 92V99H0Z"/>
+        <g transform="translate(228 56)">
+          <path d="M-57 39V16H57V39" fill="${near}"/>
+          ${multi(7,i=>`<path d="M${i*16-52} 26h8v11h-8Z" fill="${lamps}"/>`)}
+          <path d="M-67 11Q-46 19-28 2H28Q46 19 67 11L57 21H-57Z" fill="${near}" stroke="${mix(near,light,.45)}" stroke-width="1.2"/>
+          <path d="M-29 2H29M-62 17Q0 24 62 17" stroke="${lamps}" stroke-width="2" fill="none"/>
+        </g>`;
+      }
+      case "울산":{
+        const green=mix(near,"#368453",night?.16:.62);
+        const tip=mix(green,s===2?"#dcc65b":"#a4cf81",night?.2:.6);
+        const bamboo=multi(40,i=>{
+          const x=i<23?i*6:324+(i-23)*6;
+          const height=Math.round(19+rand()*29+12*Math.sin(i*.32));
+          const shade=i%3?green:mix(green,near,.5);
+          return `<g transform="translate(${x} 98) rotate(${Math.round(rand()*18-9)})">
+            <path d="M0 0V-${height}" stroke="${shade}" stroke-width="2.2"/>
+            ${multi(3,j=>`<g transform="translate(0 ${-height+j*9}) scale(${(i+j)%2?1:-1} 1)">
+            <path d="M0 2Q3-8 13-8Q10-3 0 2M0 0Q-7-2-7-10Q-1-8 0 0" fill="${j===0&&i%2?tip:shade}"/>
+            <path d="M0 2Q9-4 16 3Q6 5 0 2" fill="${j===1?tip:green}"/></g>`)}
+          </g>`;
+        });
+        return `<path d="M0 90Q82 21 170 69T420 48V99H0Z" fill="${hill}"/>
+          <path d="M0 84Q90 65 190 85T420 67V99H0Z" fill="${mix(city,green,.34)}"/>
+          <path d="M65 93Q193 -5 290 90Q319 67 368 93" fill="none" stroke="${near}" stroke-width="6"/>
+          <path d="M65 91Q193 -7 290 88Q319 65 368 91" fill="none" stroke="${lamps}" stroke-width="2.8"/>
+          ${multi(11,i=>`<path d="M${102+i*16} 87V${Math.round(43+45*((i-5)/7)**2)}" stroke="${lamps}" stroke-width="1"/>`)}
+          <path d="M64 90H368" stroke="${near}" stroke-width="6"/><path d="M64 87H368" stroke="${lamps}" stroke-width="2"/>
+          ${bamboo}`;
+      }
+      default:return "";
+    }
+  }
   const svg=`<svg viewBox="0 0 420 190" class="city" width="1260" height="570" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
     <defs>
     ${gradient('air',skyFill||sky,haze)}${gradient('water',river,bank)}${gradient('metal',night?'#bcc7e3':'#ffffff',t>=2?'#b9b8ce':'#d8ebee')}
@@ -173,16 +238,20 @@ function landscape(s,t,w,stripe="var(--line)",skyFill="var(--sky)"){
     <rect width="420" height="105" fill="url(#air)"/>
     ${air}
     <path d="M0 72Q36 44 50 53T108 60Q130 48 161 65T223 54Q248 36 284 66T348 59Q381 39 420 54V108H0" fill="${far}"/>
-    <g transform="translate(190 6) scale(1 .89)" fill="${near}">
+    <g visibility="${place==="서울"?"visible":"hidden"}" transform="translate(190 6) scale(1 .89)" fill="${near}">
     <path d="M-3 56l2-31h2l3 31zM-5 25l-2-7H7l-2 7zM-4 17v-4h8v4z"/><path d="M0 15V1" stroke="${near}" stroke-width="1.5"/><circle cy="2" r="1.6" fill="#f65b53"/><path d="M-5 20H5" stroke="${light}" stroke-width="1.6"/></g>
     <path d="M0 86Q53 59 99 71C143 76 154 48 191 49S246 83 301 71T420 67V106H0" fill="${hill}"/>
     ${blocks(-8,122,100,18)}${blocks(119,252,101,6)}${blocks(253,430,100,17)}
-    <path d="M348 93q3-47 12-65 7 26 7 65" fill="${near}"/><path d="M360 32l-4 56m6-50 2 48" stroke="${light}" opacity=".5"/>
+    ${place==="서울"?`<path d="M348 93q3-47 12-65 7 26 7 65" fill="${near}"/><path d="M360 32l-4 56m6-50 2 48" stroke="${light}" opacity=".5"/>`:landmark(place)}
     <path d="M0 95q27-9 58 0t62-3 70 0 75 0 79 0 76 0v17H0" fill="${bank}"/>
     ${farSide}${mist}
     <rect y="98" width="420" height="92" fill="url(#water)"/>
     <g stroke-linecap="round">${many(104,()=>`<path d="M${Math.floor(rand()*418)} ${98+Math.floor(rand()*92)}h${3+Math.floor(rand()*25)}" stroke="${rand()>.38?haze:near}" stroke-width="${rand()+.6}" opacity=".45"/>`)}
     ${many(w===0?25:0,i=>`<path d="M${x-19+rand()*26} ${99+i*3.7}h${6+rand()*19}" stroke="${orb}" opacity=".68" stroke-width="2"/>`)}</g>
+    ${place==="울산"?`<g fill="none" stroke-linecap="round" opacity=".58">
+      ${multi(7,i=>`<path d="M${352+i*3} ${101+i*5}q9 -2 18 0t18 0m5 0q5 -2 12 0" stroke="${i%2?light:bank}" stroke-width="1.5"/>`)}
+      <path d="M116 178q23-4 44 0t51 0m10 0q14-3 30 0M178 184q21-4 45 0t39 0" stroke="${lit?orb:light}" stroke-width="2"/>
+    </g>`:""}
     ${ripples}
     <g fill="${near}"><path d="M0 137h420v7H0zm0 23h420v3H0z"/><rect y="144" width="420" height="17" fill="url(#truss)"/>
     <path d="M65 162h44l-11 9v19H76v-19zm218 0h44l-11 9v19h-22v-19z"/></g>

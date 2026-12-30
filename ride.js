@@ -1,7 +1,25 @@
 // The tracking engine owns the live position. A lookup never changes it.
 (() => {
   let manual=false, lookup=false, lookupCompass=false;
-  if(typeof seoulWeather!=="undefined"&&typeof drawLandscape==="function") seoulWeather.start();
+  const cityForLine=line=>line.region||(line.badge.startsWith("인천")?"인천":"서울");
+  const setCity=seoulWeather.start(cityForLine(activeLine()));
+  let localCity="",chosenCity=false;
+  const regionFor=city=>({"서울":"수도권","인천":"수도권","울산":"부산"})[city]||city;
+  const cityForStop=(station,line)=>{
+    if(line.id==="DONGHAE"&&station.lat>35.33) return "울산";
+    if(!LINE_CATALOG[line.id].region&&station.lng<126.755&&station.lat>37.34&&station.lat<37.61) return "인천";
+    return cityForLine(LINE_CATALOG[line.id]);
+  };
+  function showLocalCity(coords){
+    localCity=seoulWeather.nearest(coords.latitude,coords.longitude);
+    if(!chosenCity) setCity(localCity);
+  }
+  if(navigator.geolocation&&navigator.permissions?.query){
+    navigator.permissions.query({name:"geolocation"}).then(permission=>{
+      if(permission.state==="granted") navigator.geolocation.getCurrentPosition(
+        pos=>showLocalCity(pos.coords),()=>{},{maximumAge:300000,timeout:5000});
+    }).catch(()=>{});
+  }
   const read=(key,fallback)=>{
     try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}
   };
@@ -9,6 +27,7 @@
   const routes=[];
   for(const [id,line] of Object.entries(LINE_CATALOG)){
     if(!line.supported) continue;
+    if(line.region) $("lineSelect").add(new Option(line.name,id));
     (line.routes||[null]).forEach((route,index)=>{
       const title=line.name+(line.routes?.length>1?" · "+route.name:"");
       const key=id+"/"+index;
@@ -33,7 +52,7 @@
   $("prefs").onclick=()=>$("settings").showModal();
   const reducedMotion=matchMedia("(prefers-reduced-motion: reduce)");
   function labelSkyline(){
-    $("skyline").setAttribute("aria-label",reducedMotion.matches?"대한민국 풍경 미리보기":"열차 출발시키기");
+    $("skyline").setAttribute("aria-label",reducedMotion.matches?"지역 풍경 미리보기":"열차 출발시키기");
   }
   labelSkyline();
   reducedMotion.addEventListener("change",labelSkyline);
@@ -49,13 +68,17 @@
     ],{duration:2400});
   };
   function previewSky(){
+    const preview=$("previewCity");
+    preview.replaceChildren(...Object.keys(seoulWeather.cities).map(city=>new Option(city,city)));
+    preview.value=document.body.dataset.city;
     const groups=[["계절",["봄","여름","가을","겨울"]],["시간",["아침","낮","저녁","밤"]],["날씨",seoulWeather.names]];
     const values=$("skyWeather").dataset.conditions.split("/").map(Number);
     const color=getComputedStyle(document.body).getPropertyValue("--line").trim();
     const renderSky=()=>{
-      const {svg}=drawLandscape(...values,color,null);
+      $("skyTitle").textContent=preview.value+" 풍경 미리보기";
+      const {svg}=drawLandscape(...values,color,null,preview.value);
       $("skyPreview").src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);
-      $("skyPreview").alt=groups.map(([,items],i)=>items[values[i]]).join(" · ");
+      $("skyPreview").alt=preview.value+" · "+groups.map(([,items],i)=>items[values[i]]).join(" · ");
     };
     $("skyOptions").replaceChildren();
     groups.forEach(([title,items],i)=>{
@@ -76,6 +99,7 @@
       });
       $("skyOptions").append(group);
     });
+    preview.onchange=renderSky;
     renderSky();
   }
   $("skyWeather").onclick=()=>{previewSky();$("skySheet").showModal()};
@@ -121,7 +145,10 @@
   const stations=[...planner.hubs.values()].sort((a,b)=>a.name.localeCompare(b.name,"ko"));
   for(const hub of stations){
     const terms=[...hub.terms,aliases[hub.name]].filter(Boolean).map(s=>normalizeQuery(stationLabel(s)));
-    hub.searchTerms=terms.concat(terms.map(initials));
+    const {route,i}=hub.nodes[0];
+    hub.city=cityForStop(route.stations[i],route);
+    const qualified=terms.map(term=>hub.city+term);
+    hub.searchTerms=terms.concat(terms.map(initials),qualified);
   }
   let byStations=true,origin=null,arrival=null,editing="",plans=[],plan=[],stage=0,resume=0;
   const lineName=leg=>LINE_CATALOG[leg.route.id].name;
@@ -136,6 +163,10 @@
     plan=legs;
     stage=resume=0;
     applyLineTheme(plan.length?LINE_CATALOG[plan[0].route.id]:activeLine());
+    if(origin||arrival){
+      chosenCity=true;
+      setCity((origin||arrival).city);
+    }
     updateForm();
   }
   function calculate(preferred){
@@ -202,10 +233,13 @@
     $("begin").disabled=!plan.length;
     $("beginText").textContent=resume?"다음 구간 "+(manual?"조회":"안내 시작"):manual?"문 방향 조회":"실시간 안내 시작";
     $("explain").textContent=!origin||!arrival?"출발역과 도착역을 고르면 노선과 방면을 찾아드려요.":
-      origin===arrival?"출발역과 도착역을 다르게 선택해 주세요.":!plan.length?"지원 구간에서 연결 경로를 찾지 못했어요.":
+      origin===arrival?"출발역과 도착역을 다르게 선택해 주세요.":origin.region!==arrival.region?"서로 다른 권역이에요. 같은 전철망 안에서 역을 선택해 주세요.":!plan.length?"지원 구간에서 연결 경로를 찾지 못했어요.":
       resume?stopName(plan[resume],plan[resume].start)+"에서 "+lineName(plan[resume])+" 안내를 이어가세요.":
       plan.length>1?(manual?"첫 구간부터 내리는 문을 차례로 확인해요.":"구간이 바뀌면 다음 안내를 직접 시작해 주세요."):
       "일반열차 기준이에요. 탑승 전 열차의 행선지를 확인하세요.";
+    if(!manual&&plan.length&&origin.region!=="수도권"){
+      $("explain").textContent+=" GPS를 사용해 지하에서는 위치 확인이 늦어질 수 있어요.";
+    }
   }
   let browseLine="",lineScroll=0;
   let nearStops=[],nearMessage="",locating=false,requestId=0;
@@ -232,6 +266,7 @@
     if(!navigator.geolocation) return finish("이 브라우저에서는 위치를 확인할 수 없어요. 역 이름으로 검색해 주세요.");
     navigator.geolocation.getCurrentPosition(({coords})=>{
       if(token!==requestId) return;
+      showLocalCity(coords);
       const results=stations.map(hub=>{
         const distance=Math.min(...hub.nodes.map(({route,i})=>{
           const stop=route.stations[i];
@@ -252,6 +287,7 @@
     list.replaceChildren();list.scrollTop=0;
     const browsing=!q&&!!browseLine;
     const nearby=!q&&!browsing&&nearStops.length>0;
+    $("stationRegion").hidden=!!q||browsing||nearby;
     $("nearby").hidden=!!q||browsing;
     $("nearby").disabled=locating;
     $("nearby").querySelector("span").textContent=locating?"현재 위치 확인 중…":nearby?"위치 새로고침":"내 주변 역 찾기";
@@ -283,7 +319,8 @@
         matches.push({hub,rank});
       }
     }
-    if(!nearby) matches.sort((a,b)=>a.rank-b.rank);
+    const preferred=preferredRegion();
+    if(!nearby) matches.sort((a,b)=>a.rank-b.rank||Number(b.hub.region===preferred)-Number(a.hub.region===preferred));
     if(browsing){
       $("searchLine").style.setProperty("--route-color",LINE_CATALOG[browseLine].color);
       $("searchLine").textContent=matches.length+"개 역 · 가나다순";
@@ -297,7 +334,7 @@
         badge.textContent=distance<1000?Math.round(distance)+" m":(distance/1000).toFixed(1)+" km";
         btn.prepend(badge);
       }
-      if(hub.key===hub.name&&(!browsing||hub.lines.size>1)){
+      if(!hub.separate&&(!browsing||hub.lines.size>1)){
         const labels=document.createElement("small");
         labels.className="stationLines";
         if(browsing) labels.append("환승");
@@ -342,6 +379,8 @@
   $("entryMode").onclick=()=>{
     byStations=!byStations;
     applyLineTheme(byStations&&plan.length?LINE_CATALOG[plan[resume].route.id]:activeLine());
+    if(byStations&&(origin||arrival)) setCity((origin||arrival).city);
+    else if(!byStations) setCity(cityForLine(activeLine()));
     updateForm();
   };
   let saved=read("rides",[]);
@@ -404,6 +443,8 @@
   $("forget").onclick=()=>{saved=saved.filter(s=>s.star);save("rides",saved);historyList();$("forget").textContent="최근 기록을 지웠어요"};
   function changeRoute(route){
     selectLine(route.id,route.index);
+    chosenCity=true;
+    setCity(cityForLine(activeLine()));
     if(exact()<0) destName="";
     updateForm();
   }
@@ -461,8 +502,17 @@
     $("begin").disabled=manual&&!chosen;
   }
   const lineSheet=$("lineSheet"),choices=$("lineChoices"),lineQuery=$("lineQuery");
-  const groups={numbered:"수도권 1~9호선",incheon:"인천 도시철도",other:"광역철도·경전철"};
-  const lineGroup=id=>/^L\d$/.test(id)?"numbered":id.startsWith("ICN")?"incheon":"other";
+  const groups={numbered:"수도권 1~9호선",incheon:"인천 도시철도",other:"수도권 광역철도·경전철",부산:"부산·울산·경남",대구:"대구·경북",대전:"대전",광주:"광주"};
+  const lineGroup=id=>LINE_CATALOG[id].region||(/^L\d$/.test(id)?"numbered":id.startsWith("ICN")?"incheon":"other");
+  const regionSelect=$("stationRegion");
+  for(const region of ["","수도권","부산","대구","대전","광주"]){
+    regionSelect.add(new Option(groups[region]||region||"전국 노선",region));
+  }
+  regionSelect.onchange=()=>{lineScroll=0;stationResults()};
+  function preferredRegion(){
+    const other=editing==="arrival"?origin:arrival;
+    return regionSelect.value||other?.region||regionFor(chosenCity?document.body.dataset.city:localCity||document.body.dataset.city);
+  }
   function choice(label,color,selected){
     const button=document.createElement("button");
     button.textContent=label;
@@ -509,13 +559,17 @@
   }
   function renderLines(container,q,onChoose){
     container.replaceChildren();
-    for(const [group,title] of Object.entries(groups)){
+    const filter=container===$("stationLines")?regionSelect.value:"";
+    const preferred=container===$("stationLines")?preferredRegion():regionFor(document.body.dataset.city);
+    const regionOf=group=>["numbered","incheon","other"].includes(group)?"수도권":group;
+    for(const [group,title] of Object.entries(groups).sort(([a],[b])=>Number(regionOf(b)===preferred)-Number(regionOf(a)===preferred))){
+      if(filter&&regionOf(group)!==filter) continue;
       const grid=document.createElement("div");
       grid.className="lineGrid "+group;
       for(const [id,line] of Object.entries(LINE_CATALOG)){
         if(!line.supported||lineGroup(id)!==group) continue;
         const name=normalizeQuery(line.name).replaceAll("-","");
-        if(q&&![name,initials(name),normalizeQuery(line.badge),id==="GTXA"?"지티엑스":""].some(n=>n.includes(q))) continue;
+        if(q&&![name,initials(name),normalizeQuery(line.badge),normalizeQuery(title),id==="GTXA"?"지티엑스":""].some(n=>n.includes(q))) continue;
         const button=choice(line.name,line.color,id===activeLineId);
         if(container!==choices) button.removeAttribute("aria-pressed");
         button.dataset.line=id;
@@ -584,7 +638,7 @@
         for(const {name} of route.stations) if(matches(name)) add(name,route);
       }
     }
-    if(!list.childElementCount) list.textContent="지원하는 수도권 노선에서 역을 찾지 못했어요.";
+    if(!list.childElementCount) list.textContent="선택한 노선에서 역을 찾지 못했어요.";
   }
   $("query").oninput=()=>{clearNearby();search()};
   $("searchSheet").addEventListener("close",()=>{
@@ -594,6 +648,8 @@
   });
   function openSearch(field=""){
     clearNearby();
+    regionSelect.value="";
+    regionSelect.hidden=!field;
     editing=field;
     browseLine="";
     lineScroll=0;
@@ -603,6 +659,7 @@
     $("stationHeading").textContent=field==="origin"?"출발역":field==="arrival"?"도착역":"내릴 역";
     $("searchLine").hidden=!!field;
     $("query").value="";
+    $("query").placeholder=field?"전국 역 이름 또는 초성 검색":"역 이름 또는 초성 검색";
     $("searchLine").textContent=routes.find(r=>r.key===routeKey()).title;
     search();$("searchSheet").showModal();
     $(field?"stationHeading":"query").focus({preventScroll:true});

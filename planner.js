@@ -7,11 +7,13 @@ function buildPlanner(routes,catalog){
     const nodes=route.stations.map((station,i)=>{
       const raw=station.name.split("(")[0];
       const name=names[raw]||raw;
-      const separate=name==="신촌"||name==="양평";
-      const key=separate?name+"@"+route.id:name;
+      const region=catalog[route.id].region||"수도권";
+      const separate=name==="신촌"||name==="양평"||
+        (route.id==="DONGHAE"&&["동래","좌천","부전"].includes(name));
+      const key=(region==="수도권"?"":region+":")+name+(separate?"@"+route.id:"");
       if(!hubs.has(key)){
         const label=(name.endsWith("역")?name:name+"역")+(separate?" · "+catalog[route.id].name:"");
-        hubs.set(key,{key,name,label,nodes:[],lines:new Set(),terms:new Set([name])});
+        hubs.set(key,{key,name,label,region,separate,nodes:[],lines:new Set(),terms:new Set([name])});
       }
       const hub=hubs.get(key);
       hub.lines.add(route.id);
@@ -25,6 +27,14 @@ function buildPlanner(routes,catalog){
       if(i+1<nodes.length||path.circular) node.edges.push({to:nodes[(i+1)%nodes.length],dir:"down"});
       if(path.id!=="eungam-loop"&&(i>0||path.circular)) node.edges.push({to:nodes[(i+nodes.length-1)%nodes.length],dir:"up"});
     }
+  }
+  const duplicates=new Set(),seen=new Set();
+  for(const hub of hubs.values()){
+    if(seen.has(hub.name)) duplicates.add(hub.name);
+    seen.add(hub.name);
+  }
+  for(const hub of hubs.values()){
+    if(!hub.separate&&duplicates.has(hub.name)) hub.label+=" · "+hub.region;
   }
   // A transfer costs five stops for ranking. No claim about timetable or travel time.
   function best(from,to,allowTransfers){
@@ -58,7 +68,7 @@ function buildPlanner(routes,catalog){
     return [];
   }
   function find(from,to){
-    if(!from||!to||from===to) return [];
+    if(!from||!to||from===to||from.region!==to.region) return [];
     const options=[];
     for(const id of from.lines){
       if(!to.lines.has(id)) continue;
