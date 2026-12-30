@@ -33,7 +33,7 @@
   $("prefs").onclick=()=>$("settings").showModal();
   const reducedMotion=matchMedia("(prefers-reduced-motion: reduce)");
   function labelSkyline(){
-    $("skyline").setAttribute("aria-label",reducedMotion.matches?"서울 풍경 미리보기":"열차 출발시키기");
+    $("skyline").setAttribute("aria-label",reducedMotion.matches?"대한민국 풍경 미리보기":"열차 출발시키기");
   }
   labelSkyline();
   reducedMotion.addEventListener("change",labelSkyline);
@@ -542,7 +542,8 @@
     choices.querySelector('[aria-pressed="true"]')?.scrollIntoView({block:"nearest"});
   };
   lineQuery.oninput=showLines;
-  for(const sheet of [lineSheet,$("searchSheet"),$("settings"),$("skySheet"),$("browserSheet")]){
+  const sheets=[lineSheet,$("searchSheet"),$("settings"),$("skySheet"),$("browserSheet"),$("locationSheet"),$("installSheet")];
+  for(const sheet of sheets){
     sheet.onclick=event=>{
       if(event.target!==sheet) return;
       const box=sheet.getBoundingClientRect();
@@ -708,7 +709,6 @@
     $("reportBar").hidden=lookup||waiting||!activeLine().supported;
   }
   function begin(index=0){
-    $("installTip").style.display="none";
     if(byStations){
       if(!plan[index]) return;
       resume=0;
@@ -752,7 +752,7 @@
     bound=bound==="down"?"up":"down";
     remember();render();
   };
-  $("fallback").onclick=()=>{
+  function switchToLookup(){
     if(byStations){finish();modeChoice(true);begin(stage);return;}
     finish();modeChoice(true);
     if(exact()<0) openSearch();
@@ -760,13 +760,40 @@
       if(directions.includes(dir)) bound=dir;
       begin();
     }
-  };
+  }
+  $("fallback").onclick=switchToLookup;
   window.refreshRide=render;
   new MutationObserver(()=>{$("signal").textContent=lookup?"직접 조회":$("heroSource").textContent}).observe($("heroSource"),{childList:true});
+  const isIOS=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+  window.showLocationHelp=(unavailable=false)=>{
+    const sheet=$("locationSheet");
+    $("locationTitle").textContent=unavailable?"위치를 사용할 수 없어요":"위치 권한이 필요해요";
+    const steps=$("locationSteps");
+    const safari=isIOS&&/Safari/i.test(navigator.userAgent)&&!/KAKAOTALK|CriOS|FxiOS|EdgiOS/i.test(navigator.userAgent);
+    const instructions=safari?[
+      "Safari 주소창의 페이지 메뉴 → 더 보기(…) → 이 웹사이트 설정에서 ‘위치’를 ‘허용’으로 바꿔 주세요.",
+      "계속 차단되면 설정 → 개인정보 보호 및 보안 → 위치 서비스에서 Safari 웹 사이트의 위치 접근을 허용해 주세요."
+    ]:isIOS?["설정 → 개인정보 보호 및 보안 → 위치 서비스에서 현재 앱에 위치 접근을 허용해 주세요."]:
+      ["기기의 위치 서비스를 켜고 브라우저 사이트 설정에서 위치 접근을 허용해 주세요."];
+    steps.replaceChildren();
+    for(const text of instructions){
+      const p=document.createElement("p");
+      p.textContent=text;
+      steps.append(p);
+    }
+    if(!sheet.open) sheet.showModal();
+  };
+  $("retryLocation").onclick=()=>{
+    $("locationSheet").close();
+    begin(byStations?stage:0);
+  };
+  $("withoutLocation").onclick=()=>{
+    $("locationSheet").close();
+    switchToLookup();
+  };
   historyList();render();
   // Keep only navigation depth in history. Forward navigation must never restart GPS.
   function enableBackNavigation(){
-    const sheets=[lineSheet,$("searchSheet"),$("settings"),$("skySheet"),$("browserSheet")];
     const session=Date.now();
     const nav=window.history;
     let depth=0,rewinding=false;
@@ -838,12 +865,83 @@
     sync();
   }
   enableBackNavigation();
+  async function copySiteLink(input,status){
+    try{
+      await navigator.clipboard.writeText(location.href);
+      input.hidden=true;
+      status.textContent="링크를 복사했어요.";
+    }catch{
+      input.value=location.href;
+      input.hidden=false;
+      input.focus();
+      input.select();
+      status.textContent="주소를 길게 눌러 복사해 주세요.";
+    }
+  }
+  function setupInstall(){
+    const buttons=document.querySelectorAll("[data-install]");
+    const standalone=matchMedia("(display-mode: standalone)");
+    const android=/Android/i.test(navigator.userAgent);
+    const kakao=/KAKAOTALK/i.test(navigator.userAgent);
+    const sheet=$("installSheet");
+    let promptEvent=null,installed=false;
+    function syncInstall(){
+      const hide=installed||standalone.matches||navigator.standalone===true;
+      for(const button of buttons) button.hidden=hide||(!isIOS&&!android&&!promptEvent);
+      if(hide&&sheet.open) sheet.close();
+    }
+    function showSteps(){
+      const steps=[];
+      if(kakao) steps.push("아래 링크를 복사해 "+(isIOS?"Safari":"Chrome")+" 주소창에 붙여넣고 열어 주세요.");
+      if(isIOS){
+        steps.push("Safari에서 공유 버튼을 누르세요. 보이지 않으면 주소창의 페이지 메뉴에서 ‘공유’를 선택하세요.",
+          "목록을 아래로 내려 ‘홈 화면에 추가’를 누르세요.",
+          "‘웹 앱으로 열기’가 보이면 켜고 ‘추가’를 누르세요.");
+      }else{
+        steps.push("Chrome 오른쪽 위의 더보기(⋮)를 누르세요.",
+          "‘홈 화면에 추가’ 또는 ‘앱 설치’를 선택하세요.",
+          "화면에 표시되는 ‘설치’ 또는 ‘추가’를 누르세요.");
+      }
+      $("installSteps").replaceChildren(...steps.map(text=>{
+        const li=document.createElement("li");
+        li.textContent=text;
+        return li;
+      }));
+      $("installHint").textContent=isIOS?"목록에 없다면 맨 아래 ‘동작 편집’에서 ‘홈 화면에 추가’를 켜세요.":"설치 메뉴가 없다면 ‘바로가기 만들기’를 선택해도 돼요.";
+      $("installCopy").hidden=!kakao;
+      $("installAddress").hidden=true;
+      $("installStatus").textContent="";
+      sheet.showModal();
+    }
+    $("installCopy").onclick=()=>copySiteLink($("installAddress"),$("installStatus"));
+    window.addEventListener("beforeinstallprompt",event=>{
+      if(!android||kakao) return;
+      event.preventDefault();
+      promptEvent=event;
+      syncInstall();
+    });
+    window.addEventListener("appinstalled",()=>{installed=true;promptEvent=null;syncInstall()});
+    standalone.addEventListener("change",syncInstall);
+    for(const button of buttons) button.onclick=async()=>{
+      if(!promptEvent) return showSteps();
+      const event=promptEvent;
+      promptEvent=null;
+      try{
+        await event.prompt();
+        if((await event.userChoice).outcome==="accepted"){
+          installed=true;
+          syncInstall();
+        }
+      }catch{showSteps()}
+    };
+    syncInstall();
+  }
+  setupInstall();
   function offerBrowser(){
     const ua=navigator.userAgent;
     const android=/Android/i.test(ua);
-    const ios=/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
     const sheet=$("browserSheet");
-    if(!/KAKAOTALK/i.test(ua)||(!android&&!ios)||!sheet.showModal||$("form").hidden) return;
+    if(!/KAKAOTALK/i.test(ua)||(!android&&!isIOS)||!sheet.showModal||$("form").hidden) return;
     try{if(sessionStorage.getItem("browserDismissed")) return}catch{}
     sheet.onclose=()=>{try{sessionStorage.setItem("browserDismissed","1")}catch{}};
     $("safariHelp").hidden=android;
@@ -862,20 +960,7 @@
       };
       $("browserSteps").textContent="상단 주소나 더보기(…)를 누르고 ‘다른 브라우저로 열기’를 선택하세요. Safari가 열리지 않으면 링크를 복사해 Safari 주소창에 붙여넣으세요.";
     }
-    $("copyAddress").onclick=async()=>{
-      const input=$("manualAddress");
-      try{
-        await navigator.clipboard.writeText(location.href);
-        input.hidden=true;
-        $("copyStatus").textContent="링크를 복사했어요.";
-      }catch{
-        input.value=location.href;
-        input.hidden=false;
-        input.focus();
-        input.select();
-        $("copyStatus").textContent="주소를 길게 눌러 복사해 주세요.";
-      }
-    };
+    $("copyAddress").onclick=()=>copySiteLink($("manualAddress"),$("copyStatus"));
     sheet.showModal();
   }
   offerBrowser();

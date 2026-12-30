@@ -68,6 +68,18 @@ body[data-sky=night]:not(.inRide) .topbar h1 span{color:var(--night-accent)}
 #swapStops{position:absolute;right:9px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:44px;height:44px;background:var(--wash);color:var(--action);border-radius:50%}
 #entryMode{display:block;margin:6px auto 0;min-height:44px;padding:6px 14px;font-weight:600;font-size:.94em;color:var(--muted)}
 #entryMode:after{content:"›";font-size:1.18em;margin-left:7px}
+#installHome{width:100%;display:flex;align-items:center;gap:12px;text-align:left;margin:12px 0;padding:14px;background:var(--soft);border-radius:17px}
+#installHome img,.appPreview img{border-radius:23%;box-shadow:0 2px 6px #15244017}
+#installHome small{display:block;margin-top:3px;color:var(--muted);font-size:.83em;word-break:keep-all}
+#installHome svg{margin-left:auto;flex:none;color:var(--action)}
+#installHome:active{background:var(--wash)}
+#installSheet{word-break:keep-all}
+.appPreview{display:grid;justify-items:center;gap:6px;background:var(--wash);border-radius:16px;padding:14px;margin:16px 0;font-size:.85em}
+#installSteps{counter-reset:step;list-style:none;padding:0;line-height:1.5}
+#installSteps li{display:flex;gap:12px;margin-bottom:14px}
+#installSteps li:before{counter-increment:step;content:counter(step);display:grid;place-items:center;flex:none;width:25px;height:25px;border-radius:50%;color:var(--paper);background:var(--action);font-size:.85em;font-weight:700}
+#installHint,#installStatus{font-size:.87em;line-height:1.5;color:var(--muted)}
+#installCopy,#installStatus:not(:empty){margin-top:14px}
 #plans:not(:empty){margin:14px 0}
 .options{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
 .options button{padding:9px 11px;min-height:44px;font-size:.88em;font-weight:600;border:1px solid var(--edge);border-radius:13px}
@@ -125,13 +137,17 @@ dialog::backdrop{background:#0a204766}
 #browserTitle{margin:16px 0 8px;font-size:1.32em;letter-spacing:-.04em}
 #browserSheet p{font-size:.94em;line-height:1.55;color:var(--muted)}
 #browserSheet :is(#safariHelp,#chromeOpen,#stayHere,#copyAddress){display:block;width:100%;text-align:center;padding:15px 8px;border-radius:14px;font-weight:680;text-decoration:none}
-#safariHelp,#chromeOpen{margin-top:20px;background:var(--action);color:var(--paper)}
-#browserSheet #safariHelp{color:var(--paper)}
+#browserSheet :is(#safariHelp,#chromeOpen){margin-top:6px;color:var(--action)}
 #browserHelp{margin-top:12px;background:var(--soft);border-radius:14px;padding:14px}
 #browserSheet #copyAddress{color:var(--action);background:var(--paper);margin-top:10px;padding:12px}
-#manualAddress{width:100%;padding:10px;margin-top:10px;background:var(--paper);border:1px solid var(--edge);border-radius:8px}
+#manualAddress,#installAddress{width:100%;padding:10px;margin-top:10px;background:var(--paper);border:1px solid var(--edge);border-radius:8px}
 #copyStatus:not(:empty){margin-top:8px;text-align:center}
-#browserSheet #stayHere{color:var(--muted);margin-top:4px}
+#browserSheet #stayHere{margin-top:20px;background:var(--action);color:var(--paper)}
+#locationSheet{word-break:keep-all;line-height:1.55}
+#locationIntro{margin:12px 0;color:var(--muted)}
+#locationSteps{padding:14px 16px;margin:16px 0;background:var(--soft);border-radius:16px;font-size:.95em}
+#locationSteps p+p{border-top:1px solid var(--edge);margin-top:12px;padding-top:12px}
+#locationSheet .secondary{margin-bottom:0}
 .sheetTop h2{font-size:1.25em}
 #query,#lineQuery{width:100%;border-radius:14px;border:1px solid var(--edge);background:var(--soft);padding:13px 14px 13px 43px;margin:14px 0;cursor:text;flex:none;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%23778ba4' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='8' cy='8' r='6'/%3E%3Cpath d='m13 13 5 5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:14px center}
@@ -232,6 +248,12 @@ body.night{--wash:color-mix(in srgb,var(--line) 12%,var(--paper))}
 #pointer .hero-compass{display:block;width:clamp(148px,22dvh,192px);margin:16px auto 8px;border:2px solid var(--edge);background:var(--paper)}
 #pointer .bearing-label.north{color:var(--muted)}
 #aim,#compassNotice{font-size:.92em;font-weight:550;line-height:1.45;margin:8px 12px;color:var(--muted)}
+#pointer #aim{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:5em;margin:14px 12px 0;border-radius:16px;padding:10px 8px;gap:3px;font-size:1em;line-height:1.2}
+#aimMain{font-size:1.18em;font-weight:720;color:var(--ink)}
+#pointer.aligned .hero-compass{border-color:var(--action);box-shadow:0 0 0 6px color-mix(in srgb,var(--action) 13%,transparent)}
+#pointer.aligned #aim{background:var(--action);color:var(--paper);letter-spacing:-.035em}
+#pointer.aligned #aimLead{font-size:1.125em;font-weight:680}
+#pointer.aligned #aimMain{font-size:1.8em;font-weight:850;color:inherit}
 #compassNotice{margin-top:18px}
 #ride #retryCompass{display:flex;align-items:center;justify-content:center;gap:8px;margin:8px auto 0;min-height:44px;padding:6px 12px;color:var(--action);font-weight:680}
 #retryCompass svg{width:32px;height:32px;padding:6px;border-radius:50%;background:var(--solid);color:var(--on-solid)}

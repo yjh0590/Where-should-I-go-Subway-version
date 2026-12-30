@@ -429,6 +429,11 @@
       <p id="explain" role="status"></p>
       <button id="begin" class="primary"><span id="beginText">안내 시작</span><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></button>
       <button id="entryMode">노선 직접 선택</button>
+      <button id="installHome" data-install hidden>
+        <img src="icon-192.png?v=26" width="40" height="40" alt="">
+        <span><strong>홈 화면에 추가</strong><small>다음엔 아이콘을 눌러 바로 열어요</small></span>
+        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M12 5v14"/></svg>
+      </button>
       <div id="history"></div>
     </div>
     <section id="journey" hidden>
@@ -441,7 +446,7 @@
         </div>
         <div id="stops" hidden></div>
         <h3 id="answer"></h3><p id="proof"></p>
-        <div id="pointer" hidden><p id="aim"></p></div>
+        <div id="pointer" hidden><p id="aim" aria-atomic="true"><span id="aimLead"></span> <strong id="aimMain"></strong></p></div>
         <div id="diagram" aria-hidden="true">
           <div class="travel"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M8 14V2m-5 5 5-5 5 5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>열차 진행 방향</div>
           <svg class="cabin" viewBox="0 0 300 158" fill="none">
@@ -485,13 +490,21 @@
       <button id="fallback" class="secondary">위치 없이 직접 조회</button>
     </section>
   </main>
+  <dialog id="locationSheet" aria-labelledby="locationTitle" aria-describedby="locationIntro">
+    <div class="sheetTop"><h2 id="locationTitle">위치 권한이 필요해요</h2><button aria-label="위치 안내 닫기" data-close>×</button></div>
+    <p id="locationIntro">실시간 안내에 필요한 위치를 사용할 수 없어요. 선택한 경로는 그대로 남아 있어요.</p>
+    <div id="locationSteps"></div>
+    <button class="primary" id="retryLocation">실시간 안내 다시 시도</button>
+    <button class="secondary" id="withoutLocation">위치 없이 문 방향 보기</button>
+  </dialog>
   <dialog id="browserSheet" aria-labelledby="browserTitle" aria-describedby="browserIntro">
     <div class="sheetTop">
       <svg aria-hidden="true" width="38" height="38" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2"><circle cx="20" cy="20" r="17"/><path d="M28 12 23 23 12 28 17 17Z"/><path d="M28 12 23 23 17 17Z" fill="currentColor"/></svg>
       <button aria-label="안내 닫기" data-close>×</button>
     </div>
-    <h2 id="browserTitle">실시간 방향 안내를 이용하려면</h2>
-    <p id="browserIntro">카카오톡에서는 위치나 회전 화살표가 제대로 작동하지 않을 수 있어요.</p>
+    <h2 id="browserTitle">카카오톡에서도 안내를 시작할 수 있어요</h2>
+    <p id="browserIntro">위치나 회전 화살표가 작동하지 않을 때만 다른 브라우저에서 열어보세요.</p>
+    <button id="stayHere" data-close>카카오톡에서 계속하기</button>
     <button id="safariHelp" aria-controls="browserHelp" aria-expanded="false">Safari에서 여는 방법</button>
     <a id="chromeOpen" hidden>Chrome에서 열기 ↗</a>
     <div id="browserHelp" hidden>
@@ -500,10 +513,9 @@
       <input id="manualAddress" aria-label="복사할 주소" readonly hidden>
       <p id="copyStatus" role="status"></p>
     </div>
-    <button id="stayHere" data-close>카카오톡에서 계속하기</button>
   </dialog>
   <dialog id="skySheet" aria-labelledby="skyTitle">
-    <div class="sheetTop"><h2 id="skyTitle">서울 풍경 미리보기</h2><button aria-label="풍경 닫기" data-close>×</button></div>
+    <div class="sheetTop"><h2 id="skyTitle">대한민국 풍경 미리보기</h2><button aria-label="풍경 닫기" data-close>×</button></div>
     <img id="skyPreview" width="420" height="190" alt="">
     <div id="skyOptions"></div>
     <div class="skyFoot"><button id="skyReset">현재 풍경으로</button><a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">날씨 제공 Open-Meteo ↗</a></div>
@@ -534,9 +546,19 @@
     <div id="appearance" class="tabs" role="group" aria-labelledby="modeHeading">
       <button value="system">기기 설정</button><button value="light">라이트</button><button value="dark">다크</button>
     </div>
+    <button class="secondary" data-install hidden>홈 화면에 추가</button>
     <button id="forget" class="secondary">최근 이용 기록 지우기</button>
     <div id="logs"></div>
     <div id="credits"></div>
+  </dialog>
+  <dialog id="installSheet" aria-labelledby="installTitle">
+    <div class="sheetTop"><h2 id="installTitle">홈 화면에 추가</h2><button aria-label="설치 안내 닫기" data-close>×</button></div>
+    <div class="appPreview"><img src="icon-192.png?v=26" alt="" width="60" height="60"><strong>내리는 문</strong></div>
+    <ol id="installSteps"></ol>
+    <p id="installHint"></p>
+    <button class="primary" id="installCopy" hidden>링크 복사</button>
+    <input id="installAddress" aria-label="복사할 주소" readonly hidden>
+    <p id="installStatus" role="status"></p>
   </dialog>
   <header>
     <div class="brand-row">
@@ -1494,7 +1516,6 @@ function setAutoButton(active){
   btn.textContent=active?"⏹ 멈추기":"▶ 시작";
   if(active){
     requestWakeLock();
-    try { localStorage.setItem("usedOnce","1"); } catch (_) {}
   } else {
     releaseWakeLock();
     approachingKey="";
@@ -1962,8 +1983,10 @@ function handleGpsPosition(pos){
 }
 function handleGpsError(err){
   $("m3_status").textContent=geoErrorMessage(err)+(lastFix?" · 가능한 경우 마지막 구간부터 추정합니다.":"");
-  if(err&&err.code===1&&!lastFix){
-    stopAll(); state="IDLE"; setSource("","위치 권한 필요"); computeDoor();
+  if(err&&err.code===1){
+    const wasLive=autoTracking;
+    stopAll(); state="IDLE"; lastFix=null; setSource("","위치 권한 필요"); computeDoor();
+    if(wasLive) window.showLocationHelp?.();
   } else if(autoTracking){
     refreshAutoSource();
   }
@@ -1972,10 +1995,12 @@ function startGpsWatch(){
   if(!navigator.geolocation) return false;
   m3_startWatchdog();
   const generation=pollGeneration;
-  m3_watchId=navigator.geolocation.watchPosition(
-    pos=>{if(generation===pollGeneration) handleGpsPosition(pos)},
-    err=>{if(generation===pollGeneration) handleGpsError(err)},
-    {enableHighAccuracy:true,maximumAge:0,timeout:15000});
+  try{
+    m3_watchId=navigator.geolocation.watchPosition(
+      pos=>{if(generation===pollGeneration) handleGpsPosition(pos)},
+      err=>{if(generation===pollGeneration) handleGpsError(err)},
+      {enableHighAccuracy:true,maximumAge:0,timeout:15000});
+  }catch{return false;}
   return m3_watchId!==null;
 }
 function startUnifiedAuto(){
@@ -1993,6 +2018,7 @@ function startUnifiedAuto(){
     setAutoButton(false);
     $("m3_status").textContent="처음 위치를 확인하려면 위치 서비스가 필요해요.";
     setSource("","추적 수단 없음");
+    window.showLocationHelp?.(true);
     return;
   }
   $("m3_realBtn").textContent="⏹ 자동 전환 추적 중";
@@ -2256,7 +2282,9 @@ function updateArrow(heading){
   $("heroArrowWrap").style.transform="rotate("+arrowRotation+"deg)";
   const delta=Math.min(rel,360-rel);
   const aligned=delta<=ALIGN_THRESHOLD;
-  setCompassText("aim",aligned?"지금 바라보는 쪽이 문 방향이에요":"화살표 쪽으로 휴대폰을 돌려보세요");
+  $("pointer").classList.toggle("aligned",aligned);
+  setCompassText("aimLead",aligned?"지금 바라보는 쪽이":"화살표 쪽으로");
+  setCompassText("aimMain",aligned?"문 방향이에요":"휴대폰을 돌려보세요");
   $("arrowSvg").classList.toggle("misaligned",!aligned);
   $("alignBadge").classList.toggle("on",aligned);
   $("alignBadge").classList.toggle("off",!aligned);
@@ -2284,14 +2312,6 @@ function updateArrow(heading){
 <script src="seoul-weather.js"></script>
 <script src="planner.js"></script>
 <script src="ride.js"></script>
-<div id="installTip" style="display:none;position:fixed;left:16px;right:16px;bottom:16px;z-index:100;
-  background:#ffffff;border:1px solid #9db9e9;border-radius:14px;padding:13px 14px;
-  font-size:13px;line-height:1.6;color:#172033;box-shadow:0 10px 30px rgba(38,76,135,.2);">
-  📲 <b>홈 화면에 추가</b>하면 앱처럼 쓸 수 있어요!<br>
-  <span style="color:#647086;font-size:12px;" id="installHow"></span>
-  <button type="button" aria-label="설치 안내 닫기" onclick="dismissInstallTip()"
-    style="position:absolute;top:8px;right:10px;background:none;border:none;color:#647086;font-size:16px;cursor:pointer;">✕</button>
-</div>
 <script>
 // ── PWA: 서비스 워커 등록 ──
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
@@ -2303,33 +2323,6 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || location.
       if (detail) detail.textContent="오프라인 준비에 실패했어요. 인터넷 연결 후 새로고침해주세요.";
     });
   });
-}
-// ── 홈 화면 추가 안내 (standalone이 아닐 때 1회) ──
-(function(){
-  const isStandalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
-  let dismissed=false, usedOnce=false;
-  try {
-    dismissed=localStorage.getItem("installTipDismissed")==="1";
-    usedOnce=localStorage.getItem("usedOnce")==="1";
-  } catch (_) {}
-  // 처음 방문에는 화면을 가리지 않고, 한 번 써 본 다음 방문부터 안내합니다.
-  if (isStandalone || dismissed || !usedOnce || /KAKAOTALK/i.test(navigator.userAgent)) return;
-  const ua = navigator.userAgent;
-  const isIOS = /iPhone|iPad|iPod/.test(ua);
-  const tip = document.getElementById("installTip");
-  const how = document.getElementById("installHow");
-  setTimeout(()=>{
-    how.textContent = isIOS
-      ? "Safari 공유 버튼(⬆︎) → \"홈 화면에 추가\"를 눌러주세요"
-      : "브라우저 메뉴(⋮) → \"홈 화면에 추가\" 또는 \"앱 설치\"를 눌러주세요";
-    if (tip && how && !autoTracking && !$("form").hidden) tip.style.display = "block";
-  }, 2500);
-})();
-
-function dismissInstallTip(){
-  const tip=document.getElementById("installTip");
-  if (tip) tip.style.display="none";
-  try { localStorage.setItem("installTipDismissed","1"); } catch (_) {}
 }
 </script>
 </body>
