@@ -401,6 +401,7 @@
     <button id="pageBack" hidden aria-label="이전 화면으로"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button>
     <h1>내리는 문<span>.</span></h1>
     <button id="skyWeather" aria-haspopup="dialog" aria-controls="skySheet">풍경 보기</button>
+    <button id="help" aria-label="사용법 보기" aria-controls="guide" data-guide aria-haspopup="dialog"><svg width="23" height="23" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 3.6 2.3c-1 .5-1.2.8-1.2 2M12 16h.01"/></svg></button>
     <button id="prefs" aria-label="설정"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 7h5m4 0h9M3 17h10m4 0h4"/><circle cx="10" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg></button>
   </div>
   <main id="ride">
@@ -490,6 +491,26 @@
       <button id="fallback" class="secondary">위치 없이 직접 조회</button>
     </section>
   </main>
+  <dialog id="guide" aria-labelledby="guideTitle">
+    <div class="head"><span><img src="icon-192.png?v=26" width="26" height="26" alt=""><span id="guideTag">내리는 문 사용법</span></span><button class="x" aria-label="닫기" data-close>×</button></div>
+    <h2 id="guideTitle" tabindex="-1" autofocus>어느 쪽 문이 열릴까요?</h2>
+    <section id="guideIntro"><ol>
+    <li><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="6" r="3"/><circle cx="19" cy="18" r="3"/><path d="M8 6h9a3 3 0 0 1 0 6H7a3 3 0 0 0 0 6h9"/></svg><div><b>출발역과 도착역을 골라요</b><p>탈 노선과 환승역을 찾아드려요.</p></div></li>
+    <li><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 11 21 3l-8 18-2.5-7.5Z"/></svg><div><b>실시간 안내를 시작해요</b><p>위치와 방향 센서 사용을 허용해 주세요.</p></div></li>
+    <li><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 17V7m-4 4 4-4 4 4"/></svg><div><b>화살표가 위를 향하면</b><p>휴대폰 앞쪽이 예상 하차 문 방향이에요.</p></div></li>
+    </ol></section>
+    <section id="guideTry" hidden><p id="guideExplanation">연습용 슬라이더를 오른쪽으로 밀어 보세요.</p>
+    <div class="demo" id="guideDemo">
+    <div aria-hidden="true" class="dial" id="guideDial">
+    <svg viewBox="0 0 144 144" aria-hidden="true"><g id="guideTicks"></g>
+    <path d="M67 5h10l-5 8Z" fill="var(--action)"/>
+    <g id="guideArc" stroke="#76bba0" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M127 71A55 55 0 0 0 83 18" stroke-dasharray="3 6"/><path d="M89 13l-7 5 5 7"/></g></svg>
+    <svg id="guideArrow" viewBox="0 0 144 144" aria-hidden="true"><path d="M72 24 103 68H84V113H60V68H41Z" fill="var(--action)"/></svg></div>
+    <div class="controls">왼쪽<input type="range" aria-label="휴대폰 돌리기 연습" id="guideAngle" min="-90" max="90" value="0" step="5">오른쪽</div>
+    <div id="guideHint" role="status" aria-atomic="true"></div></div></section>
+    <button id="guideAction" class="primary">화살표 체험하기</button>
+    <button id="guideSkip" class="skip">건너뛰기</button>
+    </dialog>
   <dialog id="locationSheet" aria-labelledby="locationTitle" aria-describedby="locationIntro">
     <div class="sheetTop"><h2 id="locationTitle">위치 권한이 필요해요</h2><button aria-label="위치 안내 닫기" data-close>×</button></div>
     <p id="locationIntro">실시간 안내에 필요한 위치를 사용할 수 없어요. 선택한 경로는 그대로 남아 있어요.</p>
@@ -505,6 +526,7 @@
     <h2 id="browserTitle">카카오톡에서도 안내를 시작할 수 있어요</h2>
     <p id="browserIntro">위치나 회전 화살표가 작동하지 않을 때만 다른 브라우저에서 열어보세요.</p>
     <button id="stayHere" data-close>카카오톡에서 계속하기</button>
+    <button id="browserGuide" data-guide>사용법 보기</button>
     <button id="safariHelp" aria-controls="browserHelp" aria-expanded="false">Safari에서 여는 방법</button>
     <a id="chromeOpen" hidden>Chrome에서 열기 ↗</a>
     <div id="browserHelp" hidden>
@@ -549,6 +571,7 @@
       <button value="system">기기 설정</button><button value="light">라이트</button><button value="dark">다크</button>
     </div>
     <button class="secondary" data-install hidden>홈 화면에 추가</button>
+    <button class="secondary" data-guide>사용법 다시 보기</button>
     <button id="forget" class="secondary">최근 이용 기록 지우기</button>
     <div id="logs"></div>
     <div id="credits"></div>

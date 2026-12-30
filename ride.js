@@ -596,7 +596,7 @@
     choices.querySelector('[aria-pressed="true"]')?.scrollIntoView({block:"nearest"});
   };
   lineQuery.oninput=showLines;
-  const sheets=[lineSheet,$("searchSheet"),$("settings"),$("skySheet"),$("browserSheet"),$("locationSheet"),$("installSheet")];
+  const sheets=[lineSheet,$("searchSheet"),$("settings"),$("skySheet"),$("browserSheet"),$("locationSheet"),$("installSheet"),$("guide")];
   for(const sheet of sheets){
     sheet.onclick=event=>{
       if(event.target!==sheet) return;
@@ -861,6 +861,7 @@
       for(const sheet of sheets){
         if(!sheet.open) continue;
         stack.push(()=>sheet.close());
+        if(sheet===$("guide")&&!$("guideTry").hidden) stack.push(showGuideIntro);
         if(sheet===lineSheet&&!$("lineBack").hidden) stack.push(()=>$("lineBack").click());
         if(sheet===$("searchSheet")&&!$("stationBack").hidden) stack.push(()=>$("stationBack").click());
       }
@@ -900,7 +901,7 @@
       // Android and Escape can cancel a modal before popstate fires.
       sheet.addEventListener("cancel",event=>{event.preventDefault();back()});
     }
-    for(const id of ["journey","lineFields","stationBack","lineBack"]){
+    for(const id of ["journey","lineFields","stationBack","lineBack","guideTry"]){
       observer.observe($(id),{attributes:true,attributeFilter:["hidden"]});
     }
     // Home-screen web apps may lack Safari's native edge gesture.
@@ -1020,5 +1021,71 @@
     $("copyAddress").onclick=()=>copySiteLink($("manualAddress"),$("copyStatus"));
     sheet.showModal();
   }
+  // Practice is deliberately isolated from live position and orientation sensors.
+  const guide=$("guide"),dial=$("guideDial"),angle=$("guideAngle");
+  function showGuideIntro(){
+    $("guideTry").hidden=true;
+    $("guideIntro").hidden=false;
+    $("guideTag").textContent="내리는 문 사용법";
+    $("guideTitle").textContent="어느 쪽 문이 열릴까요?";
+    $("guideAction").textContent="화살표 체험하기";
+    $("guideSkip").textContent="건너뛰기";
+    guide.scrollTop=0;
+  }
+  function openGuide(){
+    if($("browserSheet").open) $("browserSheet").close();
+    showGuideIntro();
+    guide.showModal();
+  }
+  function turnGuide(){
+    const delta=90-Number(angle.value);
+    const done=delta<=ALIGN_THRESHOLD;
+    $("guideArrow").style.transform="rotate("+delta+"deg)";
+    $("guideDemo").classList.toggle("done",done);
+    $("guideTitle").textContent=done?"방향이 맞았어요!":"화살표를 위로 맞춰 보세요";
+    $("guideExplanation").textContent=done?"실제 안내에서는 휴대폰을 돌려 맞춰요.":"연습용 슬라이더를 오른쪽으로 밀어 보세요.";
+    $("guideAction").textContent=done?"시작하기":"자동으로 맞춰 보기";
+    $("guideSkip").textContent=done?"다시 체험하기":"건너뛰기";
+    const hint=$("guideHint");
+    if(hint.dataset.done!==String(done)){
+      hint.dataset.done=String(done);
+      hint.innerHTML=done?"지금 바라보는 쪽이<b>문 방향이에요</b>":"오른쪽으로 돌려 보세요 →";
+    }
+  }
+  function practice(){
+    $("guideIntro").hidden=true;
+    $("guideTry").hidden=false;
+    $("guideTag").textContent="화살표 체험";
+    angle.value=0;
+    turnGuide();
+    guide.scrollTop=0;
+  }
+  function dragGuide(event){
+    const box=dial.getBoundingClientRect();
+    const direction=Math.atan2(event.clientX-box.left-box.width/2,box.top+box.height/2-event.clientY)*180/Math.PI;
+    if(direction>=-15){
+      angle.value=90-Math.max(0,direction);
+      turnGuide();
+    }
+  }
+  $("guideTicks").innerHTML=Array.from({length:36},(_,i)=>
+    '<path d="M72 6v'+(i%3?3:6)+'" stroke="var(--edge)" stroke-width="1.6" transform="rotate('+i*10+' 72 72)"/>').join("");
+  dial.onpointerdown=e=>{dial.setPointerCapture(e.pointerId);dragGuide(e)};
+  dial.onpointermove=e=>{if(dial.hasPointerCapture(e.pointerId)) dragGuide(e)};
+  angle.oninput=turnGuide;
+  $("guideAction").onclick=()=>{
+    if($("guideTry").hidden) practice();
+    else if($("guideDemo").classList.contains("done")) guide.close();
+    else {angle.value=90;turnGuide()}
+  };
+  $("guideSkip").onclick=()=>{
+    if(!$("guideTry").hidden&&$("guideDemo").classList.contains("done")) practice();
+    else guide.close();
+  };
+  for(const button of document.querySelectorAll("[data-guide]")) button.onclick=openGuide;
+  guide.onclose=()=>save("guideSeen",true);
   offerBrowser();
+  if(guide.showModal&&!/KAKAOTALK/i.test(navigator.userAgent)&&!read("guideSeen",false)&&!document.querySelector("dialog[open]")&&!$("form").hidden){
+    openGuide();
+  }
 })();
