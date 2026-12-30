@@ -187,7 +187,7 @@ function landscape(s,t,w,stripe="var(--line)",skyFill="var(--sky)"){
     <g fill="${near}"><path d="M0 137h420v7H0zm0 23h420v3H0z"/><rect y="144" width="420" height="17" fill="url(#truss)"/>
     <path d="M65 162h44l-11 9v19H76v-19zm218 0h44l-11 9v19h-22v-19z"/></g>
     <path d="M0 142h420M77 166h20m197 0h20" stroke="${hill}" stroke-width="2"/>
-    <g transform="translate(-5 99)"><use href="#coach"/><use href="#coach" x="104"/><use href="#coach" x="208"/>
+    <g class="cityTrain" transform="translate(-5 99)"><use href="#coach"/><use href="#coach" x="104"/><use href="#coach" x="208"/>
     <path d="M308 3h22q10 0 15 10l7 14q4 9-6 9h-38z" fill="${stripe}"/>
     <path d="M321 8h13q5 0 8 6l5 10h-26z" fill="#19324b"/><path d="M324 10h8l-6 11h-2z" fill="#4e7388"/>
     <path d="M318 30h8m14 0h8" stroke="#fffbd3" stroke-width="3" stroke-linecap="round"/></g>

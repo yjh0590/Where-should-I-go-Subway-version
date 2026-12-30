@@ -31,6 +31,55 @@
   $("credits").append(document.querySelector("footer"));
   document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>b.closest("dialog").close());
   $("prefs").onclick=()=>$("settings").showModal();
+  const reducedMotion=matchMedia("(prefers-reduced-motion: reduce)");
+  function labelSkyline(){
+    $("skyline").setAttribute("aria-label",reducedMotion.matches?"서울 풍경 미리보기":"열차 출발시키기");
+  }
+  labelSkyline();
+  reducedMotion.addEventListener("change",labelSkyline);
+  $("skyline").onclick=()=>{
+    const train=$("skyline").querySelector(".cityTrain");
+    if(!train||reducedMotion.matches){$("skyWeather").click();return;}
+    if(train.getAnimations().length) return;
+    train.animate([
+      {transform:"translate(-5px,99px)",easing:"ease-in"},
+      {transform:"translate(430px,99px)",offset:.5},
+      {transform:"translate(-360px,99px)",offset:.5,easing:"ease-out"},
+      {transform:"translate(-5px,99px)"}
+    ],{duration:2400});
+  };
+  function previewSky(){
+    const groups=[["계절",["봄","여름","가을","겨울"]],["시간",["아침","낮","저녁","밤"]],["날씨",seoulWeather.names]];
+    const values=$("skyWeather").dataset.conditions.split("/").map(Number);
+    const color=getComputedStyle(document.body).getPropertyValue("--line").trim();
+    const renderSky=()=>{
+      const {svg}=drawLandscape(...values,color,null);
+      $("skyPreview").src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);
+      $("skyPreview").alt=groups.map(([,items],i)=>items[values[i]]).join(" · ");
+    };
+    $("skyOptions").replaceChildren();
+    groups.forEach(([title,items],i)=>{
+      const group=document.createElement("div");
+      group.setAttribute("role","group");
+      group.setAttribute("aria-label",title);
+      items.forEach((item,j)=>{
+        const button=document.createElement("button");
+        button.textContent=item;
+        button.setAttribute("aria-pressed",values[i]===j);
+        button.onclick=()=>{
+          group.children[values[i]].setAttribute("aria-pressed",false);
+          values[i]=j;
+          button.setAttribute("aria-pressed",true);
+          renderSky();
+        };
+        group.append(button);
+      });
+      $("skyOptions").append(group);
+    });
+    renderSky();
+  }
+  $("skyWeather").onclick=()=>{previewSky();$("skySheet").showModal()};
+  $("skyReset").onclick=previewSky;
   const systemDark=matchMedia("(prefers-color-scheme: dark)");
   const modes=$("appearance").querySelectorAll("button");
   const legacyNight=read("setting:night",null);
@@ -93,6 +142,21 @@
     plans=planner.find(origin,arrival);
     choosePlan(plans.find(legs=>legs.map(l=>l.route.key).join(",")===preferred)||plans[0]||[]);
   }
+  function stopList(leg,action){
+    const list=document.createElement("ol");
+    const stations=leg.route.stations,step=leg.dir==="down"?1:-1;
+    for(let i=0;i<=leg.stops;i++){
+      const at=(leg.start+i*step+stations.length)%stations.length;
+      const item=document.createElement("li"),label=document.createElement("span");
+      item.textContent=stopName(leg,at)+(i===leg.stops?" · "+action:"");
+      const info=doorInfo(stations[at].name,false,leg.dir,leg.route.id);
+      label.textContent=i===0?"승차":info.side?sideWordOf(info.side)+" 문 · "+SOURCE_WORD[info.source]:"문 정보 없음";
+      item.append(label);
+      list.append(item);
+    }
+    return list;
+  }
+  let shownPlan;
   function drawPlan(){
     for(const [id,hub,placeholder] of [["originName",origin,"어디서 타세요?"],["arrivalName",arrival,"어디서 내리세요?"]]){
       $(id).textContent=hub?.label||placeholder;
@@ -100,6 +164,8 @@
     }
     $("swapStops").disabled=!origin&&!arrival;
     const panel=$("plans");
+    const expanded=shownPlan===plan?[...panel.querySelectorAll("details")].map(row=>row.open):[];
+    shownPlan=plan;
     panel.replaceChildren();
     if(plans.length>1){
       const options=document.createElement("div");
@@ -114,7 +180,7 @@
       panel.append(options);
     }
     for(const [index,leg] of plan.entries()){
-      const row=document.createElement("div");
+      const row=document.createElement("details"),summary=document.createElement("summary");
       row.className="leg";
       row.style.setProperty("--route-color",LINE_CATALOG[leg.route.id].color);
       const name=document.createElement("b"),detail=document.createElement("small");
@@ -125,7 +191,13 @@
       if(!doorInfo(target,false,leg.dir,leg.route.id).side){
         detail.textContent+=" · 문 정보 없음";
       }
-      row.append(name,detail);panel.append(row);
+      summary.append(name,detail);
+      row.append(summary);
+      row.ontoggle=()=>{
+        if(row.open&&!row.querySelector("ol")) row.append(stopList(leg,action));
+      };
+      row.open=!!expanded[index];
+      panel.append(row);
     }
     $("begin").disabled=!plan.length;
     $("beginText").textContent=resume?"다음 구간 "+(manual?"조회":"안내 시작"):manual?"문 방향 조회":"실시간 안내 시작";
@@ -204,7 +276,16 @@
   };
   $("originPick").onclick=()=>openSearch("origin");
   $("arrivalPick").onclick=()=>openSearch("arrival");
-  $("swapStops").onclick=()=>{[origin,arrival]=[arrival,origin];calculate()};
+  $("swapStops").onclick=()=>{
+    [origin,arrival]=[arrival,origin];
+    calculate();
+    if(reducedMotion.matches) return;
+    $("swapStops").querySelector("svg").animate([{transform:"rotate(0)"},{transform:"rotate(180deg)"}],260);
+    const distance=$("arrivalPick").offsetTop-$("originPick").offsetTop;
+    for(const [id,y] of [["originName",distance],["arrivalName",-distance]]){
+      $(id).animate([{transform:"translateY("+y+"px)"},{transform:"none"}],{duration:250,easing:"ease-out"});
+    }
+  };
   $("entryMode").onclick=()=>{
     byStations=!byStations;
     applyLineTheme(byStations&&plan.length?LINE_CATALOG[plan[resume].route.id]:activeLine());
@@ -408,7 +489,7 @@
     choices.querySelector('[aria-pressed="true"]')?.scrollIntoView({block:"nearest"});
   };
   lineQuery.oninput=showLines;
-  for(const sheet of [lineSheet,$("searchSheet"),$("settings")]){
+  for(const sheet of [lineSheet,$("searchSheet"),$("settings"),$("skySheet"),$("browserSheet")]){
     sheet.onclick=event=>{
       if(event.target!==sheet) return;
       const box=sheet.getBoundingClientRect();
@@ -621,4 +702,45 @@
   window.refreshRide=render;
   new MutationObserver(()=>{$("signal").textContent=lookup?"직접 조회":$("heroSource").textContent}).observe($("heroSource"),{childList:true});
   historyList();render();
+  function offerBrowser(){
+    const ua=navigator.userAgent;
+    const android=/Android/i.test(ua);
+    const ios=/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
+    const sheet=$("browserSheet");
+    if(!/KAKAOTALK/i.test(ua)||(!android&&!ios)||!sheet.showModal||$("form").hidden) return;
+    try{if(sessionStorage.getItem("browserDismissed")) return}catch{}
+    sheet.onclose=()=>{try{sessionStorage.setItem("browserDismissed","1")}catch{}};
+    $("safariHelp").hidden=android;
+    $("chromeOpen").hidden=!android;
+    if(android){
+      const url=new URL(location.href);
+      $("chromeOpen").href="intent://"+url.host+url.pathname+url.search+
+        "#Intent;scheme=https;package=com.android.chrome;end";
+      $("chromeOpen").onclick=()=>{$("browserHelp").hidden=false};
+      $("browserSteps").textContent="Chrome이 열리지 않으면 카카오톡 메뉴(⋮)에서 ‘다른 브라우저로 열기’를 선택하거나 링크를 복사해 Chrome에 붙여넣으세요.";
+    }else{
+      $("safariHelp").onclick=()=>{
+        const help=$("browserHelp");
+        help.hidden=!help.hidden;
+        $("safariHelp").setAttribute("aria-expanded",!help.hidden);
+      };
+      $("browserSteps").textContent="상단 주소나 더보기(…)를 누르고 ‘다른 브라우저로 열기’를 선택하세요. Safari가 열리지 않으면 링크를 복사해 Safari 주소창에 붙여넣으세요.";
+    }
+    $("copyAddress").onclick=async()=>{
+      const input=$("manualAddress");
+      try{
+        await navigator.clipboard.writeText(location.href);
+        input.hidden=true;
+        $("copyStatus").textContent="링크를 복사했어요.";
+      }catch{
+        input.value=location.href;
+        input.hidden=false;
+        input.focus();
+        input.select();
+        $("copyStatus").textContent="주소를 길게 눌러 복사해 주세요.";
+      }
+    };
+    sheet.showModal();
+  }
+  offerBrowser();
 })();

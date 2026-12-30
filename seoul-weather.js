@@ -58,7 +58,11 @@ const seoulWeather=(()=>{
         rendered=key;
       }
       const label=document.getElementById("skyWeather");
-      label.hidden=!usable;
+      label.dataset.conditions=key;
+      if(!usable){
+        label.textContent="풍경 보기";
+        label.title="서울 풍경 미리보기";
+      }
       if(usable){
         label.textContent="서울 · "+names[kind]+(age>=30*minute?" (최근)":"");
         label.title="Open-Meteo · "+new Date(cache.time).toLocaleTimeString("ko-KR",{timeZone:"Asia/Seoul",hour:"2-digit",minute:"2-digit"});
@@ -72,5 +76,5 @@ const seoulWeather=(()=>{
     window.addEventListener("online",()=>{attempt=0;update()});
     update();
   }
-  return {start,calendar,classify};
+  return {start,calendar,classify,names};
 })();
