@@ -29,10 +29,10 @@ function palette(base,s,t,w){
  if(w===2||w===3)c[11]='#ffe6b1';
  return c;
 }
-function decorations(s,t,w,c,x,y){
+function decorations(s,t,w,c,x,y,place){
  const [sky,haze,far,hill,city,near,river,bank,tree,leaf,orb,light]=c;
  const dark=t===3;
- let seed=116+s;
+ let seed=116+s+place.charCodeAt(0);
  const r=n=>Math.floor(((seed=seed*16807%2147483647)/2147483647)*n);
  const circle=(a,b,n,f,o=1)=>'<circle cx="'+a+'" cy="'+b+'" r="'+n+'" fill="'+f+'" opacity="'+o+'"/>';
  const path=(d,f,o=1)=>'<path d="'+d+'" fill="'+f+'" opacity="'+o+'"/>';
@@ -89,6 +89,8 @@ function decorations(s,t,w,c,x,y){
    return group(a,b,k,r(260),path('M0-11 2-5 6-7 5-1 10-3 8 1 11 2 3 5 4 8 0 6-4 8-3 5-11 2-8 1-10-3-5-1-6-7-2-5Z',[leaf,'#f47e32','#e84929','#ffc545'][r(4)])+stroke('M0-6V9',bark,.8,.6));
  }
  for(const edge of [0,1]){
+   if(place==="부산"||place==="울산"||place==="인천") continue;
+   if((place==="대구"||place==="대전")&&edge) continue;
    let g='';
    if(s===0||s===2){
      g+=stroke('M-8 -7Q8 29 55 33L90 23M12 15Q9 39 35 60M33 29L56 9M62 30L83 40',bark,3.2);
@@ -136,10 +138,15 @@ function landscape(s,t,w,stripe="var(--line)",skyFill="var(--sky)",place="서울
     night:['#101f43','#6264a5','#4d5892','#3e477c','#2c3d6c','#19294e','#345287','#263966','#142343','#284876','#fff3bf','#ffe697']
   }[phase];
   const colors=palette(base,s,t,w);
+  const tint={"부산":"#45b9ed","인천":"#90acdf","대구":"#ffb17e","대전":"#83dacb","광주":"#baa3dc","울산":"#6ccaba"}[place];
+  if(tint){
+    colors[0]=mix(colors[0],tint,t===3?.08:t===1?.32:.16);
+    colors[6]=mix(colors[6],tint,t===3?.22:.56);
+  }
   const [sky,haze,far,hill,city,near,river,bank,tree,leaf,orb,light]=colors;
   const lit=t>1||w===2||w===3;
   const night=phase==='night';
-  let seed=773;
+  let seed=773+place.charCodeAt(0);
   const rand=()=> (seed=seed*16807%2147483647)/2147483647;
   const many=(n,make)=>Array.from({length:n},(_,i)=>make(i)).join('');
   const gradient=(id,a,b)=>`<linearGradient id="${id}" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
@@ -154,7 +161,7 @@ function landscape(s,t,w,stripe="var(--line)",skyFill="var(--sky)",place="서울
     return s;
   }
   const x={dawn:94,day:325,sunset:307,night:338}[phase],y={dawn:58,day:27,sunset:53,night:23}[phase];
-  const {air,side,front,mist,ripples,farSide}=decorations(s,t,w,colors,x,y);
+  const {air,side,front,mist,ripples,farSide}=decorations(s,t,w,colors,x,y,place);
   function landmark(place){
     const lamps=lit?orb:light;
     const ink=near;
@@ -167,13 +174,17 @@ function landscape(s,t,w,stripe="var(--line)",skyFill="var(--sky)",place="서울
       ${[x0,x1].map(x=>`<path d="M${x} 98V${top-6}" stroke="${ink}" stroke-width="6"/><circle cx="${x}" cy="${top-6}" r="2" fill="${orb}"/>`).join("")}
       <path d="M0 93H420" stroke="${ink}" stroke-width="4"/>`;
     switch(place){
-      case "부산":return span(98,298,41)+`<path d="M330 86l9-46 5 46m5 0 3-60q14 20 11 60" fill="${city}" stroke="${near}" stroke-width="2"/>`;
+      case "부산":return `<path d="M0 71L42 53 105 87H0M250 90L345 60 420 54V97H250" fill="${far}"/>
+        ${blocks(301,420,93,23)}${blocks(-8,54,97,9)}
+        <path d="M327 86l9-51 5 51m6 0 3-68q14 20 11 68m6 0 6-58 7 58" fill="${city}" stroke="${near}" stroke-width="2"/>
+        ${span(65,253,29)}`;
       case "인천":return `<g fill="none" stroke="${lamps}" stroke-width="1">${multi(2,i=>multi(13,j=>`<path d="M${105+i*187} ${24+Math.abs(j-6)*3}L${105+i*187+(j-6)*15} 90"/>`))}</g>
         <path d="M0 92H420M94 99L105 20 116 99M281 99L292 20 303 99" fill="none" stroke="${near}" stroke-width="5"/>
         <path d="M175 90l7-59 14 14 3 45" fill="${near}"/><path d="M182 33l8 56" stroke="${light}"/>`;
-      case "대구":return `<path d="M62 94Q134 27 200 66T330 95" fill="${hill}"/>
+      case "대구":return `<path d="M36 99Q134 27 200 66T380 99" fill="${hill}"/>
+        <g transform="translate(-38 5) scale(1.1)">
         <g transform="translate(155 0)" fill="${near}"><path d="M-8 79L-2 33H2L8 79M-10 32L-14 21H14L10 32"/><rect x="-7" y="16" width="14" height="6"/><path d="M0 2V17" stroke="${near}" stroke-width="2"/><path d="M-10 25H10" stroke="${lamps}" stroke-width="4"/></g>
-        <g transform="translate(255 63)" fill="none" stroke="${near}" stroke-width="1.5"><circle r="22"/><path d="M-11 94L0 0 12 94"/>${multi(10,i=>`<g transform="rotate(${36*i})"><path d="M0 0V22"/><circle cy="22" r="3" fill="${lamps}"/></g>`)}</g>`;
+        </g><g transform="translate(241 53) scale(1.65)" fill="none" stroke="${near}" stroke-width="1.5"><circle r="22"/><circle r="19"/><path d="M-11 28L0 0 12 28"/>${multi(12,i=>`<g transform="rotate(${30*i})"><path d="M0 0V22"/><circle cy="22" r="2.8" fill="${[lamps,leaf,orb][i%3]}"/></g>`)}</g>`;
       case "대전":return `<path d="M142 93l5-54h9l7 54" fill="${near}"/><ellipse cx="152" cy="36" rx="22" ry="8" fill="${city}" stroke="${lamps}" stroke-width="3"/><path d="M140 30l12-19 11 19Z" fill="${near}"/>
         <path d="M38 93Q130 17 232 93" stroke="#df654d" fill="none" stroke-width="6"/>
         <path d="M172 93Q260 17 373 93" stroke="#4487ca" fill="none" stroke-width="6"/>
@@ -220,6 +231,48 @@ function landscape(s,t,w,stripe="var(--line)",skyFill="var(--sky)",place="서울
       default:return "";
     }
   }
+  // The train runs at the same height in each city. Change the terrain beneath it.
+  function trackScene(){
+    const rail=`<path d="M0 139H420" stroke="${near}" stroke-width="5"/>`;
+    const grass=s===3||w===3?"#e0eef8":mix(leaf,near,.4);
+    const gold=lit?orb:light;
+    const park=(a,b)=>`<rect y="98" width="420" height="92" fill="${a}"/>
+      <path d="M0 163Q82 122 180 160T420 142V190H0Z" fill="${b}"/>`;
+    if(place==="광주")return park(hill,grass)+`
+      <path d="M0 141H420V173Q226 141 0 175Z" fill="${near}"/>
+      ${multi(3,i=>`<path d="M${i%2?-16:0} ${144+i*7}h443" stroke="${city}" stroke-width="5" stroke-dasharray="28 2"/>`)}
+      <path d="M210 157Q268 165 167 190H254Q312 165 216 157" fill="${haze}"/>
+      ${multi(62,()=>`<circle cx="${rand()*420}" cy="${165+rand()*27}" r="${1+rand()*2}" fill="${rand()>.5?leaf:gold}"/>`)}${rail}`;
+    if(place==="대구")return park(city,near)+`
+      ${multi(14,i=>`<g transform="translate(${i*32-5} 156)"><rect width="30" height="34" fill="${i%2?bank:city}"/><path d="M3 24V12H27V24" fill="${gold}"/><path d="M-3 12L2 2H28L33 12Z" fill="${[tree,leaf,near][i%3]}"/></g>`)}
+      <path d="M0 144H420" stroke="${bank}" stroke-width="10"/>
+      ${[91,320].map(q=>`<path d="M${q-17} 147h34l-11 15v28h-12v-28Z" fill="${near}"/>`).join("")}${rail}`;
+    const water=`<rect y="98" width="420" height="92" fill="url(#water)"/>
+      <g stroke-linecap="round">${many(88,()=>`<path d="M${Math.floor(rand()*418)} ${98+Math.floor(rand()*92)}h${3+Math.floor(rand()*25)}" stroke="${rand()>.38?haze:near}" stroke-width="${rand()+.6}" opacity=".45"/>`)}
+      ${many(w===0?25:0,i=>`<path d="M${x-19+rand()*26} ${99+i*3.7}h${6+rand()*19}" stroke="${orb}" opacity=".68" stroke-width="2"/>`)}</g>${ripples}`;
+    if(place==="부산")return water+`
+      <path fill="${lit?bank:"#f6d495"}" d="M0 167Q125 155 251 181T420 163V190H0Z"/>
+      <path d="M0 164Q125 152 251 178T420 160" fill="none" stroke="${light}" stroke-width="4"/>
+      <g transform="translate(375 122)"><path d="M-13 0H17L9 5H-8Z" fill="${near}"/><path d="M0-21V-2H-12ZM3-16V-2H14Z" fill="${light}"/></g>
+      <path d="M0 143H420" stroke="${bank}" stroke-width="7"/>${multi(5,i=>`<path d="M${20+90*i} 145v15" stroke="${near}" stroke-width="6"/><path d="M${12+90*i} 160h16" stroke="${light}" stroke-width="1.5"/>`)}${rail}`;
+    if(place==="인천")return water+`
+      <g fill="${near}">${multi(6,i=>`<path d="M0 144h29l-10 9v37H10v-37Z" transform="translate(${i*80} 0)"/>`)}</g>
+      <path d="M0 143H420" stroke="${bank}" stroke-width="10"/>
+      <path d="M0 143H420" stroke="${gold}" stroke-width="2" stroke-dasharray="3 7"/>${rail}
+      <g transform="translate(180 172)"><path d="M0 0h66l-10 9H9Z" fill="${near}"/><path d="M6-9h12v9H6Z" fill="${light}"/><path d="M20-6H56" stroke="${tree}" stroke-width="10" stroke-dasharray="11 2"/></g>`;
+    if(place==="대전")return water+`<path d="M0 141H420V190H0Z" fill="${near}"/>
+       ${multi(5,i=>`<path transform="translate(${i*88-4} 0)" d="M0 190Q36 110 77 190" fill="url(#water)" stroke="${gold}" stroke-width="3"/>`)}
+       <path d="M0 181Q150 154 295 187L420 161V190H0Z" fill="${grass}"/>
+       ${multi(27,i=>`<circle cx="${12+i*16}" cy="${180+rand()*11}" r="${1+rand()*3}" fill="${i%3?leaf:gold}"/>`)}${rail}`;
+    if(place==="울산")return water+`
+      <path d="M0 102L135 129 253 152 420 126V165L310 158 175 155 0 169Z" fill="${bank}"/>
+      <path d="M0 142H420" stroke="${near}" stroke-width="10"/>${rail}
+      ${multi(10,i=>`<path d="M${50+rand()*310} ${158+rand()*30}q9 -2 18 0t18 0" stroke="${gold}" opacity=".7" fill="none"/>`)}
+      ${multi(2,j=>multi(17,i=>`<path d="M${j?420-5*i:5*i} 194q${j?11:-11} -20 ${j?9:-9} ${-12-rand()*34}" stroke="${i%2?grass:near}" stroke-width="4" fill="none"/>`))}`;
+    return water+`<g fill="${near}"><path d="M0 137h420v7H0zm0 23h420v3H0z"/><rect y="144" width="420" height="17" fill="url(#truss)"/>
+    <path d="M65 162h44l-11 9v19H76v-19zm218 0h44l-11 9v19h-22v-19z"/></g>
+    <path d="M0 142h420M77 166h20m197 0h20" stroke="${hill}" stroke-width="2"/>`;
+  }
   const svg=`<svg viewBox="0 0 420 190" class="city" width="1260" height="570" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
     <defs>
     ${gradient('air',skyFill||sky,haze)}${gradient('water',river,bank)}${gradient('metal',night?'#bcc7e3':'#ffffff',t>=2?'#b9b8ce':'#d8ebee')}
@@ -241,21 +294,11 @@ function landscape(s,t,w,stripe="var(--line)",skyFill="var(--sky)",place="서울
     <g visibility="${place==="서울"?"visible":"hidden"}" transform="translate(190 6) scale(1 .89)" fill="${near}">
     <path d="M-3 56l2-31h2l3 31zM-5 25l-2-7H7l-2 7zM-4 17v-4h8v4z"/><path d="M0 15V1" stroke="${near}" stroke-width="1.5"/><circle cy="2" r="1.6" fill="#f65b53"/><path d="M-5 20H5" stroke="${light}" stroke-width="1.6"/></g>
     <path d="M0 86Q53 59 99 71C143 76 154 48 191 49S246 83 301 71T420 67V106H0" fill="${hill}"/>
-    ${blocks(-8,122,100,18)}${blocks(119,252,101,6)}${blocks(253,430,100,17)}
+    ${place==="부산"?"":place==="광주"||place==="울산"?blocks(126,309,100,0):blocks(-8,122,100,18)+blocks(119,252,101,6)+blocks(253,430,100,17)}
     ${place==="서울"?`<path d="M348 93q3-47 12-65 7 26 7 65" fill="${near}"/><path d="M360 32l-4 56m6-50 2 48" stroke="${light}" opacity=".5"/>`:landmark(place)}
-    <path d="M0 95q27-9 58 0t62-3 70 0 75 0 79 0 76 0v17H0" fill="${bank}"/>
-    ${farSide}${mist}
-    <rect y="98" width="420" height="92" fill="url(#water)"/>
-    <g stroke-linecap="round">${many(104,()=>`<path d="M${Math.floor(rand()*418)} ${98+Math.floor(rand()*92)}h${3+Math.floor(rand()*25)}" stroke="${rand()>.38?haze:near}" stroke-width="${rand()+.6}" opacity=".45"/>`)}
-    ${many(w===0?25:0,i=>`<path d="M${x-19+rand()*26} ${99+i*3.7}h${6+rand()*19}" stroke="${orb}" opacity=".68" stroke-width="2"/>`)}</g>
-    ${place==="울산"?`<g fill="none" stroke-linecap="round" opacity=".58">
-      ${multi(7,i=>`<path d="M${352+i*3} ${101+i*5}q9 -2 18 0t18 0m5 0q5 -2 12 0" stroke="${i%2?light:bank}" stroke-width="1.5"/>`)}
-      <path d="M116 178q23-4 44 0t51 0m10 0q14-3 30 0M178 184q21-4 45 0t39 0" stroke="${lit?orb:light}" stroke-width="2"/>
-    </g>`:""}
-    ${ripples}
-    <g fill="${near}"><path d="M0 137h420v7H0zm0 23h420v3H0z"/><rect y="144" width="420" height="17" fill="url(#truss)"/>
-    <path d="M65 162h44l-11 9v19H76v-19zm218 0h44l-11 9v19h-22v-19z"/></g>
-    <path d="M0 142h420M77 166h20m197 0h20" stroke="${hill}" stroke-width="2"/>
+    ${["부산","인천"].includes(place)?"":`<path d="M0 95q27-9 58 0t62-3 70 0 75 0 79 0 76 0v17H0" fill="${bank}"/>`}
+    ${place==="부산"||place==="인천"?"":farSide}${mist}
+    ${trackScene()}
     <g class="cityTrain" transform="translate(-5 99)"><use href="#coach"/><use href="#coach" x="104"/><use href="#coach" x="208"/>
     <path d="M308 3h22q10 0 15 10l7 14q4 9-6 9h-38z" fill="${stripe}"/>
     <path d="M321 8h13q5 0 8 6l5 10h-26z" fill="#19324b"/><path d="M324 10h8l-6 11h-2z" fill="#4e7388"/>

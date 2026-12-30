@@ -28,8 +28,11 @@ small:before{content:'';display:inline-block;width:11px;height:11px;border-radiu
 <select aria-label="날씨"><option>맑음</option><option>구름</option><option>비</option><option>눈</option><option>안개</option><option>비 갠 뒤</option></select>
 </nav></header>
 </main>
-<script src="../landscape.js"></script>
+<script src="../landscape.js?v=37"></script>
 <script>
+if("serviceWorker" in navigator && location.protocol==="https:"){
+ navigator.serviceWorker.register("../sw.js",{scope:"../"}).catch(()=>{});
+}
 const cities=[
  ['서울','한강과 남산서울타워','2호선','#00A84D'],
  ['인천','인천대교와 송도','인천 1호선','#7CA8D5'],
