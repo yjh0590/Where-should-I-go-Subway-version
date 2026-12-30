@@ -764,6 +764,80 @@
   window.refreshRide=render;
   new MutationObserver(()=>{$("signal").textContent=lookup?"직접 조회":$("heroSource").textContent}).observe($("heroSource"),{childList:true});
   historyList();render();
+  // Keep only navigation depth in history. Forward navigation must never restart GPS.
+  function enableBackNavigation(){
+    const sheets=[lineSheet,$("searchSheet"),$("settings"),$("skySheet"),$("browserSheet")];
+    const session=Date.now();
+    const nav=window.history;
+    let depth=0,rewinding=false;
+    function layers(){
+      const stack=[];
+      if(!byStations) stack.push(()=>$("entryMode").click());
+      if(!$("journey").hidden) stack.push(finish);
+      for(const sheet of sheets){
+        if(!sheet.open) continue;
+        stack.push(()=>sheet.close());
+        if(sheet===lineSheet&&!$("lineBack").hidden) stack.push(()=>$("lineBack").click());
+        if(sheet===$("searchSheet")&&!$("stationBack").hidden) stack.push(()=>$("stationBack").click());
+      }
+      return stack;
+    }
+    function back(){
+      layers().at(-1)?.();
+    }
+    function sync(){
+      $("pageBack").hidden=byStations&&$("journey").hidden;
+      if(rewinding) return;
+      const target=layers().length;
+      if(target<depth){
+        rewinding=true;
+        nav.go(target-depth);
+        return;
+      }
+      while(depth<target){
+        nav.pushState({rideSession:session,depth:depth+1},"");
+        depth++;
+      }
+    }
+    window.addEventListener("popstate",event=>{
+      const next=event.state?.rideSession===session?event.state.depth:0;
+      if(!rewinding&&next<depth){
+        const stack=layers();
+        while(stack.length>next) stack.pop()();
+      }
+      depth=next;
+      rewinding=false;
+      sync();
+    });
+    $("pageBack").onclick=back;
+    const observer=new MutationObserver(sync);
+    for(const sheet of sheets){
+      observer.observe(sheet,{attributes:true,attributeFilter:["open"]});
+      // Android and Escape can cancel a modal before popstate fires.
+      sheet.addEventListener("cancel",event=>{event.preventDefault();back()});
+    }
+    for(const id of ["journey","lineFields","stationBack","lineBack"]){
+      observer.observe($(id),{attributes:true,attributeFilter:["hidden"]});
+    }
+    // Home-screen web apps may lack Safari's native edge gesture.
+    if(navigator.standalone){
+      let start;
+      document.addEventListener("touchstart",event=>{
+        const touch=event.touches[0];
+        start=event.touches.length===1&&touch.clientX<28?touch:null;
+      },{passive:true});
+      document.addEventListener("touchcancel",()=>{start=null});
+      document.addEventListener("touchend",event=>{
+        if(!start) return;
+        const end=event.changedTouches[0];
+        const dx=end.clientX-start.clientX,dy=end.clientY-start.clientY;
+        start=null;
+        if(dx>72&&dx>2*Math.abs(dy)) back();
+      },{passive:true});
+    }
+    sync();
+  }
+  enableBackNavigation();
   function offerBrowser(){
     const ua=navigator.userAgent;
     const android=/Android/i.test(ua);
