@@ -596,7 +596,7 @@
     choices.querySelector('[aria-pressed="true"]')?.scrollIntoView({block:"nearest"});
   };
   lineQuery.oninput=showLines;
-  const sheets=[lineSheet,$("searchSheet"),$("settings"),$("skySheet"),$("browserSheet"),$("locationSheet"),$("installSheet"),$("guide")];
+  const sheets=[lineSheet,$("searchSheet"),$("settings"),$("skySheet"),$("browserSheet"),$("locationSheet"),$("installSheet"),$("feedbackSheet"),$("guide")];
   for(const sheet of sheets){
     sheet.onclick=event=>{
       if(event.target!==sheet) return;

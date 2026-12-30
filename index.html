@@ -435,6 +435,7 @@
         <span><strong>홈 화면에 추가</strong><small>다음엔 아이콘을 눌러 바로 열어요</small></span>
         <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M12 5v14"/></svg>
       </button>
+      <button type="button" id="feedbackOpen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M7 18H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-8l-5 4zM7 9h10M7 13h6"/></svg>의견 보내기</button>
       <div id="history"></div>
     </div>
     <section id="journey" hidden>
@@ -575,6 +576,24 @@
     <button id="forget" class="secondary">최근 이용 기록 지우기</button>
     <div id="logs"></div>
     <div id="credits"></div>
+  </dialog>
+  <dialog id="feedbackSheet" aria-labelledby="feedbackTitle">
+    <div class="sheetTop"><h2 id="feedbackTitle">의견 보내기</h2><button aria-label="닫기" data-close>×</button></div>
+    <form id="feedbackForm">
+      <p>이름 없이 보내요. 작성한 내용은 운영자만 볼 수 있어요.</p>
+      <fieldset><legend>사용해 보니 어땠나요? (선택)</legend>
+        <label><input type="radio" name="rating" value="3">😍 좋아요</label>
+        <label><input type="radio" name="rating" value="2">🙂 괜찮아요</label>
+        <label><input type="radio" name="rating" value="1">😕 아쉬워요</label>
+      </fieldset>
+      <select name="category" aria-label="의견 종류" required><option value="">종류를 선택해 주세요</option><option>오류 제보</option><option>기능 제안</option><option>디자인</option><option>기타</option></select>
+      <textarea name="message" aria-label="의견 내용" required maxlength="1000" rows="4" placeholder="어떤 점이 좋았거나 불편했나요?"></textarea>
+      <details><summary>스크린샷 첨부 (선택)</summary><p>이름, 연락처 등 개인정보를 가려 주세요.</p><input type="file" name="picture" accept="image/*" aria-label="스크린샷"><button type="button" id="clearPicture">첨부 취소</button></details>
+      <label><input type="checkbox" name="device"> 기기 종류와 브라우저 이름 함께 보내기</label>
+      <div role="alert" id="feedbackError"></div>
+      <button class="primary" type="submit">보내기</button>
+    </form>
+    <div hidden id="feedbackDone" role="status"><h3>의견을 보냈어요. 고마워요!</h3><button class="primary" data-close>확인</button></div>
   </dialog>
   <dialog id="installSheet" aria-labelledby="installTitle">
     <div class="sheetTop"><h2 id="installTitle">홈 화면에 추가</h2><button aria-label="설치 안내 닫기" data-close>×</button></div>
@@ -2349,6 +2368,7 @@ function updateArrow(heading){
 <script src="seoul-weather.js"></script>
 <script src="planner.js"></script>
 <script src="ride.js"></script>
+<script src="feedback.js"></script>
 <script>
 // ── PWA: 서비스 워커 등록 ──
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {

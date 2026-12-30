@@ -340,3 +340,20 @@ body.night{--wash:color-mix(in srgb,var(--line) 12%,var(--paper))}
 #scene .city{pointer-events:none}
 @media(max-width:360px){#scene h2{font-size:23px}.large #answer{font-size:2.2em}}
 @media(prefers-reduced-motion:reduce){.app *{transition:none!important;animation:none!important}}
+
+#feedbackOpen{display:flex;align-items:center;justify-content:center;gap:7px;margin:8px auto;background:transparent;color:var(--muted);font-size:15px;font-weight:650;border:0;min-height:44px}
+#feedbackSheet{max-height:90dvh;overflow:auto;color:var(--ink);background:var(--paper);padding:20px}
+#feedbackForm:not([hidden]){display:grid;gap:16px;font-size:14px;text-align:left}
+#feedbackForm p{margin:6px 0;color:var(--muted);line-height:1.5}
+#feedbackForm fieldset{display:flex;gap:5px;padding:0;border:none;margin:0;min-width:0}
+#feedbackForm legend{font-weight:700;margin-bottom:10px}
+#feedbackForm fieldset label{position:relative;flex:1;padding:13px 0;text-align:center;border:1px solid var(--edge);border-radius:12px;font-size:clamp(12px,3.4vw,15px)}
+#feedbackForm input[type=radio]{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer}
+#feedbackForm label:has(:checked){color:var(--action);font-weight:750}
+#feedbackForm fieldset label:has(:checked,:focus-visible){outline:2px solid var(--action);background:var(--wash)}
+#feedbackForm :is(select,textarea){font:inherit;font-size:16px;color:inherit;background:var(--paper);border:1px solid var(--edge);border-radius:12px;padding:12px;width:100%;min-width:0}
+#feedbackForm input{accent-color:var(--action);max-width:100%}
+#feedbackForm summary{cursor:pointer;font-weight:650}
+#clearPicture{background:none;color:inherit;border:none;font-size:14px;padding:10px}
+#feedbackError:empty{display:none}
+#feedbackSheet .primary{width:100%}
