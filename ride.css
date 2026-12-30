@@ -341,7 +341,12 @@ body.night{--wash:color-mix(in srgb,var(--line) 12%,var(--paper))}
 @media(max-width:360px){#scene h2{font-size:23px}.large #answer{font-size:2.2em}}
 @media(prefers-reduced-motion:reduce){.app *{transition:none!important;animation:none!important}}
 
-#feedbackOpen{display:flex;align-items:center;justify-content:center;gap:7px;margin:8px auto;background:transparent;color:var(--muted);font-size:15px;font-weight:650;border:0;min-height:44px}
+#scene{position:relative}
+#feedbackOpen{position:absolute;top:0;right:28px;display:flex;align-items:center;gap:5px;padding:0 11px;height:36px;border-radius:22px;border:1.5px solid currentColor;color:inherit;background:color-mix(in srgb,currentColor 5%,transparent);font-size:13px;font-weight:650}
+#feedbackOpen svg{width:16px;height:16px}
+#feedbackOpen:hover,#feedbackOpen:active{background:color-mix(in srgb,currentColor 14%,transparent)}
+@media(max-width:380px){#feedbackOpen{right:16px}}
+@media(max-height:720px){#scene h2{padding-top:12px}}
 #feedbackSheet{max-height:90dvh;overflow:auto;color:var(--ink);background:var(--paper);padding:20px}
 #feedbackForm:not([hidden]){display:grid;gap:16px;font-size:14px;text-align:left}
 #feedbackForm p{margin:6px 0;color:var(--muted);line-height:1.5}
