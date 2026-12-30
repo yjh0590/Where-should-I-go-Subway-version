@@ -208,19 +208,64 @@
       "일반열차 기준이에요. 탑승 전 열차의 행선지를 확인하세요.";
   }
   let browseLine="",lineScroll=0;
+  let nearStops=[],nearMessage="",locating=false,requestId=0;
+  function clearNearby(){
+    requestId++;
+    nearStops=[];
+    nearMessage="";
+    locating=false;
+    $("nearby").hidden=$("nearStatus").hidden=true;
+  }
+  function findNearby(){
+    if(locating) return;
+    const token=++requestId;
+    locating=true;
+    nearMessage="";
+    stationResults();
+    const finish=(message,results=[])=>{
+      if(token!==requestId) return;
+      locating=false;
+      nearStops=results;
+      nearMessage=message;
+      stationResults();
+    };
+    if(!navigator.geolocation) return finish("이 브라우저에서는 위치를 확인할 수 없어요. 역 이름으로 검색해 주세요.");
+    navigator.geolocation.getCurrentPosition(({coords})=>{
+      if(token!==requestId) return;
+      const results=stations.map(hub=>{
+        const distance=Math.min(...hub.nodes.map(({route,i})=>{
+          const stop=route.stations[i];
+          return haversine(coords.latitude,coords.longitude,stop.lat,stop.lng);
+        }).filter(Number.isFinite));
+        return {hub,distance};
+      }).filter(r=>r.distance<=5000).sort((a,b)=>a.distance-b.distance).slice(0,5);
+      finish(results.length?"직선거리순 · 반경 5km 이내"+(coords.accuracy>200?" · 위치 오차가 커요":""):
+        "5km 안에 지원하는 역이 없어요. 노선이나 역 이름으로 찾아보세요.",results);
+    },error=>finish(error.code===1?"위치 권한이 꺼져 있어요. 브라우저 설정에서 위치를 허용하거나 역을 직접 검색해 주세요.":
+      "위치를 확인하지 못했어요. 다시 시도하거나 역 이름으로 검색해 주세요."),
+      {enableHighAccuracy:true,timeout:8000,maximumAge:30000});
+  }
+  $("nearby").onclick=findNearby;
   function stationResults(){
     const q=normalizeQuery($("query").value);
     const list=$("results");
     list.replaceChildren();list.scrollTop=0;
     const browsing=!q&&!!browseLine;
-    $("stationBack").hidden=!browsing;
-    $("stationLines").hidden=!!q||browsing;
+    const nearby=!q&&!browsing&&nearStops.length>0;
+    $("nearby").hidden=!!q||browsing;
+    $("nearby").disabled=locating;
+    $("nearby").querySelector("span").textContent=locating?"현재 위치 확인 중…":nearby?"위치 새로고침":"내 주변 역 찾기";
+    $("nearStatus").hidden=!!q||browsing||!nearMessage;
+    $("nearStatus").textContent=nearMessage;
+    $("stationBack").hidden=!browsing&&!nearby;
+    $("stationLines").hidden=!!q||browsing||nearby;
     list.hidden=!$("stationLines").hidden;
     const field=editing==="origin"?"출발역":"도착역";
-    $("stationHeading").textContent=browsing?field+" · "+LINE_CATALOG[browseLine].name:field;
+    $("stationHeading").textContent=browsing?field+" · "+LINE_CATALOG[browseLine].name:nearby?field+" · 내 주변":field;
     $("searchLine").hidden=!browsing;
     if(list.hidden){
       renderLines($("stationLines"),"",id=>{
+        clearNearby();
         lineScroll=$("stationLines").scrollTop;
         browseLine=id;
         stationResults();
@@ -229,8 +274,8 @@
       $("stationLines").scrollTop=lineScroll;
       return;
     }
-    const matches=[];
-    for(const hub of stations){
+    const matches=nearby?nearStops:[];
+    for(const hub of nearby?[]:stations){
       if(browsing&&!hub.lines.has(browseLine)) continue;
       const terms=hub.searchTerms;
       if(!q||terms.some(s=>s.includes(q))){
@@ -238,14 +283,20 @@
         matches.push({hub,rank});
       }
     }
-    matches.sort((a,b)=>a.rank-b.rank);
+    if(!nearby) matches.sort((a,b)=>a.rank-b.rank);
     if(browsing){
       $("searchLine").style.setProperty("--route-color",LINE_CATALOG[browseLine].color);
       $("searchLine").textContent=matches.length+"개 역 · 가나다순";
     }
-    for(const {hub} of matches){
+    for(const {hub,distance} of matches){
       const btn=document.createElement("button");
       btn.textContent=hub.label;
+      if(nearby){
+        const badge=document.createElement("span");
+        badge.className="distance";
+        badge.textContent=distance<1000?Math.round(distance)+" m":(distance/1000).toFixed(1)+" km";
+        btn.prepend(badge);
+      }
       if(hub.key===hub.name&&(!browsing||hub.lines.size>1)){
         const labels=document.createElement("small");
         labels.className="stationLines";
@@ -270,8 +321,10 @@
   }
   $("stationBack").onclick=()=>{
     const previous=browseLine;
+    clearNearby();
     browseLine="";
     stationResults();
+    if(!previous){$("nearby").focus({preventScroll:true});return;}
     $("stationLines").querySelector('[data-line="'+previous+'"]').focus({preventScroll:true});
   };
   $("originPick").onclick=()=>openSearch("origin");
@@ -532,11 +585,14 @@
     }
     if(!list.childElementCount) list.textContent="지원하는 수도권 노선에서 역을 찾지 못했어요.";
   }
-  $("query").oninput=search;
+  $("query").oninput=()=>{clearNearby();search()};
   $("searchSheet").addEventListener("close",()=>{
+    clearNearby();
     $("stationLines").replaceChildren();
+    $("results").replaceChildren();
   });
   function openSearch(field=""){
+    clearNearby();
     editing=field;
     browseLine="";
     lineScroll=0;
@@ -549,6 +605,12 @@
     $("searchLine").textContent=routes.find(r=>r.key===routeKey()).title;
     search();$("searchSheet").showModal();
     $(field?"stationHeading":"query").focus({preventScroll:true});
+    if(field==="origin"&&navigator.permissions?.query){
+      const token=requestId;
+      navigator.permissions.query({name:"geolocation"}).then(permission=>{
+        if(permission.state==="granted"&&token===requestId&&$("searchSheet").open) findNearby();
+      }).catch(()=>{});
+    }
   }
   $("stationPick").onclick=()=>openSearch();
   function render(){

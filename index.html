@@ -519,6 +519,8 @@
   <dialog id="searchSheet" aria-labelledby="stationHeading"><div class="sheetTop"><button id="stationBack" aria-label="노선 목록으로" hidden>‹</button><h2 id="stationHeading" tabindex="-1">내릴 역</h2><button aria-label="검색 닫기" data-close>×</button></div>
     <p id="searchLine"></p>
     <input id="query" type="search" autocomplete="off" aria-label="역 검색" placeholder="수도권 전체 역 이름 또는 초성 검색">
+    <button id="nearby" hidden><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor"/><path d="M12 0v4m0 16v4M0 12h4m16 0h4"/></svg><span>내 주변 역 찾기</span></button>
+    <p id="nearStatus" role="status" hidden></p>
     <div id="stationLines" class="lineChoices" hidden></div>
     <div id="results"></div>
   </dialog>

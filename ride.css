@@ -134,6 +134,9 @@ dialog::backdrop{background:#0a204766}
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%23778ba4' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='8' cy='8' r='6'/%3E%3Cpath d='m13 13 5 5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:14px center}
 :is(#query,#lineQuery)::placeholder{color:var(--muted);opacity:1}
 #results{height:51dvh}
+#searchSheet #nearby{display:flex;align-items:center;justify-content:center;gap:8px;flex:none;background:var(--wash);color:var(--action);border-radius:14px;min-height:46px;font-weight:670;margin-bottom:10px}
+#nearStatus{font-size:.88em;color:var(--muted);line-height:1.45;margin:0 0 10px;word-break:keep-all}
+#results .distance{float:right;font-size:.93em;color:var(--action);font-weight:650;margin-left:8px}
 #results button{display:block;width:100%;border-bottom:1px solid var(--edge)}
 #searchLine,#results small{color:var(--muted);font-size:.85em}
 #results small{display:block;margin-top:6px}
