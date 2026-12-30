@@ -161,19 +161,19 @@ dialog[open]:is(#lineSheet,#searchSheet){display:flex;flex-direction:column;max-
 #tripLine:before{content:"";width:12px;height:12px;border-radius:50%;background:var(--line)}
 #tripLine:not([data-badge=""]):before{content:attr(data-badge);flex:none;width:23px;height:23px;line-height:23px;text-align:center;background:var(--solid);color:var(--on-solid)}
 body.night{--wash:color-mix(in srgb,var(--line) 12%,var(--paper))}
-#board{margin:20px 0 24px;padding:28px 0;background:var(--wash);border-radius:24px;word-break:keep-all}
+#board{margin:15px 0 16px;padding:28px 0;background:var(--paper);border-radius:24px;word-break:keep-all}
 #phase{font-weight:600;color:var(--muted)}
 #stationTitle{font-size:2.15em;letter-spacing:-.035em;margin:8px 12px;overflow-wrap:anywhere}
-#board:not(.waiting,.progress){padding:0 0 16px;border-radius:22px}
-#board:not(.waiting,.progress) .stationSign{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px 8px;background:#102342;color:white;padding:16px 0 13px;border-radius:22px 22px 0 0}
+#board:not(.waiting){padding:0;border-radius:22px}
+#board:not(.waiting) .stationSign{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px 8px;background:#102342;color:white;padding:16px 0 13px;border-radius:18px}
 .stationSign:has(#rail:not([hidden])) #phase{color:#d1dbea}
 .stationSign:has(#rail:not([hidden])) #stationTitle{margin:0;font-size:1.625em;max-width:95%}
 #rail{flex:0 0 100%;display:grid;grid-template-columns:1fr 28px 1fr;position:relative;align-items:start;color:#d1dbea;font-size:.875em;line-height:1.2;--stripe:color-mix(in srgb,var(--line) 78%,white)}
 #rail:before{content:"";position:absolute;top:8px;width:100%;height:5px;background:var(--stripe)}
 #rail i{height:21px;width:21px;justify-self:center;background:white;border:5px solid var(--stripe);border-radius:50%;z-index:1}
 #rail span{padding:20px 4px 0;overflow-wrap:anywhere}
-#answer{font-size:clamp(32px,12.55vw,49px);letter-spacing:-.055em;color:var(--action);margin:15px 8px 6px;font-weight:810;line-height:1.15}
-.large #answer{font-size:3em}
+#answer{font-size:1.75em;letter-spacing:-.055em;color:var(--action);margin:4px 0;font-weight:810;line-height:1.15}
+
 #proof{font-size:.875em;color:var(--muted);line-height:1.25}
 #note{margin:12px 16px 0;white-space:pre-line}
 #diagram{--cushion:#dce6f3;--seat-edge:#95aaca;margin:17px auto 0}
@@ -186,23 +186,15 @@ body.night{--wash:color-mix(in srgb,var(--line) 12%,var(--paper))}
 #ride #proof{font-weight:550}
 #ride #note{line-height:1.5;font-size:.82em;border-top:1px solid var(--edge);padding-top:14px}
 @media(max-height:740px){.cabin{max-width:246px}#journey #board{padding:16px 0;margin-top:12px}}
-#pointer .hero-compass{display:block;width:clamp(148px,22dvh,192px);margin:16px auto 8px;border:2px solid var(--edge);background:var(--paper)}
-#pointer .bearing-label.north{color:var(--muted)}
 #aim,#compassNotice{font-size:.92em;font-weight:550;line-height:1.45;margin:8px 12px;color:var(--muted)}
 #compassNotice{margin-top:18px}
 #ride #retryCompass{display:flex;align-items:center;justify-content:center;gap:8px;margin:8px auto 0;min-height:44px;padding:6px 12px;color:var(--action);font-weight:680}
 #retryCompass svg{width:32px;height:32px;padding:6px;border-radius:50%;background:var(--solid);color:var(--on-solid)}
-@media(min-height:800px){
-  #journey:not(.live) #board:has(#diagram:not([hidden])) #compassNotice{margin-block:clamp(18px,calc(50dvh - 386px),36px)}
-}
-#board.progress:has(#pointer:not([hidden])){padding:20px 0}
-#board.progress:has(#pointer:not([hidden])) #stops{margin-block:16px}
+
 #pointer .hero-arrow-wrap{opacity:1}
 #pointer .hero-arrow-fill{fill:var(--action)}
 #pointer .hero-center-dot{display:none}
 #board.waiting{padding:56px 8px}
-#board.waiting #answer,#board.progress #answer{font-size:1.4em}
-#board.progress #stationTitle{font-size:2.55em}
 #reportBar{margin-top:24px;color:var(--ink)}
 #reportBar button,#logs button,#logs summary,#logs .label,#logs textarea{background:var(--paper);color:var(--ink)}
 #logs .card,#logs .fold-body{background:var(--soft)}
@@ -224,5 +216,66 @@ body.night{--wash:color-mix(in srgb,var(--line) 12%,var(--paper))}
 #reportBar button{border-radius:12px;border-color:var(--edge)}
 #reportBar .report-done{color:var(--ink)}
 #scene .city{pointer-events:none}
-@media(max-width:360px){#scene h2{font-size:23px}.large #answer{font-size:2.2em}}
+@media(max-width:360px){#scene h2{font-size:23px}}
 @media(prefers-reduced-motion:reduce){.app *{transition:none!important;animation:none!important}}
+
+/* 간편 조회 */
+.clouds,.simple #form>:is(.tabs,#plans,#begin,#entryMode,#history){display:none}
+.simple:not(.inRide) .app{padding-bottom:0}
+.simple:not(.inRide) #ride{display:flex;flex-direction:column;min-height:calc(100svh - 64px);overflow:hidden;background:linear-gradient(var(--sky),color-mix(in srgb,var(--sky) 45%,var(--paper)) 42%,var(--sky) 68%)}
+.simple #scene:not([hidden]){display:contents}
+.simple #scene h2{font-size:clamp(24px,8.7vw,34px);line-height:1.32;padding:clamp(18px,5.7svh,48px) 24px 0;letter-spacing:-.045em;font-weight:780}
+.simple #form{padding:0 22px;margin:clamp(24px,5.2svh,44px) 0 0;position:relative;z-index:1}
+.simple #endpoints{margin:0;border:0;background:var(--paper);box-shadow:0 10px 28px #82444b14;border-radius:24px;padding:4px 68px 4px 53px}
+.simple #endpoints .field{padding-block:8px;min-height:clamp(76px,12svh,100px);align-items:flex-start;justify-content:center;flex-direction:column;gap:4px}
+.simple #endpoints strong{font-size:1.3em;font-weight:680;color:var(--ink)}
+.simple #endpoints .field:before{content:"";position:absolute;top:50%;transform:translateY(-50%);left:-31px;box-sizing:border-box;width:16px;height:16px;border:3px solid var(--action);border-radius:50%;background:var(--paper)}
+.simple #endpoints .field+.field:before{background:var(--action);box-shadow:inset 0 0 0 2px var(--paper)}
+.simple #endpoints:before{content:"";position:absolute;top:25%;left:28px;width:3px;height:50%;background:var(--action);opacity:.4}
+.simple #swapStops{right:16px}
+.simple .clouds{display:block;order:2;width:100%;margin-top:auto;margin-bottom:-4%;color:var(--muted);opacity:.7}
+.simple #skyline{order:3}
+.simple #scene .city{width:143%;max-width:none;margin:0 0 0 -25%}
+.simple[data-sky=night] .clouds{opacity:.18}
+@media(max-height:740px){.simple .clouds{height:42px}.simple #scene .city{width:125%;margin-left:-15%}}
+
+/* 휴대폰 방위와 객실 기준을 함께 표시 */
+#signal{font-size:.92em;font-weight:650}
+#signal:not(:empty):before{content:"●";margin-right:7px}
+#signal[data-state=ready]{color:var(--action)}
+#signal[data-state=weak]{color:#a15200}
+.night #signal[data-state=weak]{color:#ffbd73}
+#relative{font-size:1.95em;letter-spacing:-.035em;color:var(--action);margin:16px 0 8px}
+#pointer .hero-compass{display:block;width:min(100%,clamp(185px,33svh,276px));margin:0 auto;border:1px solid var(--edge);background:radial-gradient(circle,var(--wash) 44%,transparent 44.5%),color-mix(in srgb,var(--wash) 35%,var(--paper))}
+#pointer .bearing-label{font-size:13px;color:var(--muted);transform:translate(-50%,-50%) rotate(var(--heading,0deg))}
+#pointer .bearing-label.north{color:#db5050}
+#pointer .north-index{display:block;border-top-color:var(--ink)}
+#pointer .compass-major-ticks{display:block;inset:6px;background:repeating-conic-gradient(var(--muted) 0 .9deg,transparent 1deg 45deg),repeating-conic-gradient(var(--edge) 0 1deg,transparent 1deg 5deg);mask:radial-gradient(closest-side,transparent 91%,black 92%)}
+#pointer .hero-arrow-svg{width:100%;height:100%}
+#pointer.aligned .hero-arrow-svg{filter:brightness(1.25) drop-shadow(0 0 6px #3ed39888)}
+#pointer #aim{font-size:.96em;color:var(--ink);font-weight:650}
+#diagram{display:flex;align-items:center;justify-content:center;gap:10px;padding:12px 6px;background:var(--wash);border-radius:18px}
+#diagram .cabin{order:-1;width:42%;max-width:132px;margin:0}
+.doorCopy{text-align:left}
+.travel{font-size:.86em}
+#diagram.unknown :is(.cabin,.travel){display:none}
+#proof{font-size:.82em}
+#board:has(#pointer[hidden]) #diagram:not(.unknown){flex-direction:column;padding:22px 6px}
+#board:has(#pointer[hidden]) .doorCopy{text-align:center}
+#board:has(#pointer[hidden]) #answer{font-size:2.25em}
+#board:has(#pointer[hidden]) .cabin{width:68%;max-width:190px}
+#board:has(#pointer[hidden]) #diagram.unknown{flex-direction:row}
+#note{font-size:.84em;color:var(--muted)}
+@media(prefers-reduced-motion:no-preference){
+  .simple .metro-train{animation:passing 16s linear 1s infinite}
+  .clouds{animation:drift 10s ease-in-out infinite alternate}
+  #rail:after{content:"";position:absolute;top:8px;width:23px;height:5px;background:linear-gradient(90deg,transparent,white);animation:travel 4s linear infinite}
+  .egress path:last-child{animation:exit 1.7s infinite}
+  .leaf{animation:open-door 3s infinite;--shift:-22px}
+  .leaf.lower{--shift:22px}
+}
+@keyframes passing{0%,100%{transform:translate(-5px,99px)}24%{transform:translate(424px,99px)}24.01%{transform:translate(-358px,99px)}52%{transform:translate(-32px,99px)}}
+@keyframes drift{to{transform:translateX(30px)}}
+@keyframes travel{from{left:8%}to{left:86%}}
+@keyframes exit{50%{transform:translateX(10px)}}
+@keyframes open-door{30%,82%{transform:translateY(var(--shift))}}

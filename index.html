@@ -404,13 +404,17 @@
   </div>
   <main id="ride">
     <div id="scene">
-      <h2>이번 역은<br>어느 쪽 문이 열릴까요?</h2>
+      <h2>내릴 역에서<br>어느 쪽 문이 열릴까요?</h2>
+      <svg class="clouds" viewBox="0 0 390 90" aria-hidden="true">
+        <path fill="white" opacity=".55" d="M-10 64Q10 51 32 53Q47 32 70 51Q97 48 105 62L136 65Z M301 37Q311 30 325 31Q338 14 358 28Q376 19 397 30V37Z"/>
+        <path d="M224 40q6 -1 9 4q3 -7 10 -8M249 51q4 -1 7 3q2 -5 7 -6" stroke="currentColor" opacity=".5" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+      </svg>
       <div id="skyline" aria-hidden="true"></div>
     </div>
     <div id="form">
       <div class="tabs" role="group" aria-label="안내 방식">
-        <button id="autoMode" aria-pressed="true"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10 21 3l-7 18-3-8z"/></svg>실시간 안내</button>
-        <button id="manualMode" aria-pressed="false"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>직접 조회</button>
+        <button id="autoMode" aria-pressed="false"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10 21 3l-7 18-3-8z"/></svg>실시간 안내</button>
+        <button id="manualMode" aria-pressed="true"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>직접 조회</button>
       </div>
       <div id="endpoints" class="fields">
         <button class="field" id="originPick" aria-haspopup="dialog"><span>출발역</span><strong id="originName">어디서 타세요?</strong></button>
@@ -423,7 +427,7 @@
           <span>노선</span><i id="lineDot" aria-hidden="true"></i><strong id="routeName"></strong>
         </button>
         <button class="field" id="stationPick" aria-haspopup="dialog" aria-controls="searchSheet"><span>내릴 역</span><strong id="chosen"></strong></button>
-        <div class="field" id="boundField" hidden><span>방면</span><div id="bound" role="group" aria-label="열차 방면"></div></div>
+        <div class="field" id="boundField"><span>방면</span><div id="bound" role="group" aria-label="열차 방면"></div></div>
       </div>
       <p id="explain" role="status"></p>
       <button id="begin" class="primary"><span id="beginText">안내 시작</span><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></button>
@@ -438,12 +442,13 @@
           <p id="phase"></p><h2 id="stationTitle"></h2>
           <div id="rail"><span id="behind"></span><i></i><span id="onward"></span></div>
         </div>
-        <div id="stops" hidden></div>
-        <h3 id="answer"></h3><p id="proof"></p>
-        <div id="pointer" hidden><p id="aim"></p></div>
-        <div id="diagram" aria-hidden="true">
-          <div class="travel"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M8 14V2m-5 5 5-5 5 5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>열차 진행 방향</div>
-          <svg class="cabin" viewBox="0 0 300 158" fill="none">
+        <div id="pointer" hidden><h3 id="relative"></h3><p id="aim" aria-live="off"></p></div>
+        <div id="diagram">
+          <div class="doorCopy">
+          <div class="travel"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M8 14V2m-5 5 5-5 5 5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>열차 진행 방향 기준</div>
+          <h3 id="answer"></h3><p id="proof"></p>
+          </div>
+          <svg class="cabin" aria-hidden="true" viewBox="0 0 300 158" fill="none">
             <defs>
               <g id="seat">
                 <rect width="17" height="12" rx="3" fill="var(--cushion)" stroke="var(--seat-edge)"/>
@@ -456,16 +461,17 @@
             <path fill="var(--paper)" d="M98 54H202V104H98z"/>
             <use href="#benches"/><use href="#benches" transform="translate(300 0) scale(-1 1)"/>
             <g class="egress">
+              <path class="leaf" d="M202 79v-22" stroke="var(--action)" stroke-width="5"/>
+              <path class="leaf lower" d="M202 79v22" stroke="var(--action)" stroke-width="5"/>
               <path d="M98 55v48" stroke="var(--muted)" stroke-width="3"/>
               <path d="M102 59v17m0 6v17" stroke="var(--seat-edge)" stroke-width="4" stroke-linecap="round"/>
               <path d="M150 57H251V101H150a22 22 0 0 1 0-44" fill="var(--action)" opacity=".1"/>
               <path d="M202 45v12m0 44v12" stroke="var(--action)" stroke-width="7" stroke-linecap="round"/>
               <path d="M150 79h98m-14-14 14 14-14 14" stroke="var(--action)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
             </g>
-            <path d="M73 32h37" stroke="var(--muted)" stroke-width="1.5"/><circle cx="110" cy="32" r="3" fill="var(--muted)"/>
-            <text x="66" y="37" font-size="15" font-weight="550" text-anchor="end" fill="var(--muted)">좌석</text>
           </svg>
         </div>
+        <div id="stops" hidden></div>
         <div id="compassNotice" hidden>
           <span id="compassMessage"></span>
           <button type="button" id="retryCompass">
@@ -500,7 +506,8 @@
     <div id="results"></div>
   </dialog>
   <dialog id="settings" aria-label="설정"><div class="sheetTop"><h2>설정</h2><button aria-label="설정 닫기" data-close>×</button></div>
-    <label>도착 전 진동<input type="checkbox" id="buzz"></label>
+    <button class="secondary" id="advanced">상세 경로 찾기</button>
+    <label>문 방향·도착 전 진동<input type="checkbox" id="buzz"></label>
     <p id="buzzInfo"></p>
     <label>안내 중 화면 켜두기<input type="checkbox" id="awake"></label>
     <label>큰 글씨<input type="checkbox" id="large"></label>
@@ -577,10 +584,15 @@
       <div class="hero-compass-dial" id="heroCompassDial" aria-hidden="true">
         <div class="compass-major-ticks"></div>
         <span class="bearing-label north b0">북</span>
+        <span class="bearing-label b90">동</span>
+        <span class="bearing-label b180">남</span>
+        <span class="bearing-label b270">서</span>
       </div>
       <div class="hero-arrow-wrap" id="heroArrowWrap">
         <svg class="hero-arrow-svg" viewBox="0 0 100 100" aria-hidden="true">
-          <path class="hero-arrow-fill" d="M50 4 L78 43 L61 43 L61 92 L39 92 L39 43 L22 43 Z"/>
+          <path class="hero-arrow-fill" d="M50 13L64 57 50 50 36 57Z" stroke="var(--action)" stroke-width="2.5" stroke-linejoin="round"/>
+          <path d="M50 13L64 57 50 50Z" fill="#102342" opacity=".23"/>
+          <circle cx="50" cy="50" r="3.2" fill="white" stroke="var(--action)" stroke-width="1.5"/>
         </svg>
       </div>
       <div class="hero-center-dot"></div>
@@ -2045,6 +2057,7 @@ function geoErrorMessage(err){
 /* ═══ 공용 나침반 ═══ */
 let compassSession=0, compassTimeout=null;
 function stopCompass(){
+  alignedAtDoor=false;
   compassSession++;
   clearTimeout(compassTimeout);
   window.removeEventListener("deviceorientationabsolute",handleOrientation,true);
@@ -2197,7 +2210,7 @@ function renderCompassFrame(now){
     lastHeading=normalizeAngle(displayHeading);
     if(canPointDoor()){
       $("heroCompassDial").style.transform="rotate("+(-displayHeading)+"deg)";
-      northLabel.style.transform="translate(-50%,-50%) rotate("+displayHeading+"deg)";
+      $("heroCompassDial").style.setProperty("--heading",displayHeading+"deg");
       updateArrow(lastHeading);
     }
   }
@@ -2217,7 +2230,7 @@ function renderCompassFrame(now){
   }
   if(compassStarted) compassFrame=requestAnimationFrame(renderCompassFrame);
 }
-const northLabel=document.querySelector(".bearing-label.north");
+let alignedAtDoor=false, lastAlignBuzz=-Infinity;
 function setCompassText(id,value){
   const element=$(id);
   if(element.textContent!==value) element.textContent=value;
@@ -2230,7 +2243,20 @@ function updateArrow(heading){
   $("heroArrowWrap").style.transform="rotate("+arrowRotation+"deg)";
   const delta=Math.min(rel,360-rel);
   const aligned=delta<=ALIGN_THRESHOLD;
-  setCompassText("aim",aligned?"지금 바라보는 쪽이 문 방향이에요":"화살표 쪽으로 휴대폰을 돌려보세요");
+  const relative=["바로 앞","오른쪽 앞","오른쪽","오른쪽 뒤","뒤쪽","왼쪽 뒤","왼쪽","왼쪽 앞"];
+  const cardinal=["북","북동","동","남동","남","남서","서","북서"];
+  const degrees=Math.round(delta);
+  const side=degrees===0||degrees===180?"":rel>180?"왼쪽 ":"오른쪽 ";
+  setCompassText("relative",relative[Math.round(rel/45)%8]);
+  setCompassText("aim","휴대폰 기준 "+side+degrees+"° · "+cardinal[Math.round(doorBearing/45)%8]+" "+Math.round(doorBearing)%360+"°");
+  $("pointer").classList.toggle("aligned",aligned);
+  if(aligned&&!alignedAtDoor){
+    alignedAtDoor=true;
+    if($("buzz").checked&&navigator.vibrate&&performance.now()-lastAlignBuzz>3000){
+      navigator.vibrate(35);
+      lastAlignBuzz=performance.now();
+    }
+  }else if(delta>ALIGN_THRESHOLD+8) alignedAtDoor=false;
   $("arrowSvg").classList.toggle("misaligned",!aligned);
   $("alignBadge").classList.toggle("on",aligned);
   $("alignBadge").classList.toggle("off",!aligned);
