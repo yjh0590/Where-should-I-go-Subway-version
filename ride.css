@@ -284,6 +284,8 @@ body.night{--wash:color-mix(in srgb,var(--line) 12%,var(--paper))}
 .large #answer{font-size:3em}
 #proof{font-size:.875em;color:var(--muted);line-height:1.25}
 #note{margin:12px 16px 0;white-space:pre-line}
+#trackCredit{font-size:.75em;color:var(--muted);margin:10px 8px;line-height:1.6}
+#trackCredit a{color:inherit;text-underline-offset:3px}
 #diagram{--cushion:#dce6f3;--seat-edge:#95aaca;margin:17px auto 0}
 .night #diagram{--cushion:#405471;--seat-edge:#8297b5}
 .travel{display:flex;align-items:center;justify-content:center;gap:4px;color:var(--muted);font-size:.9em;font-weight:600}
